@@ -1,4 +1,4 @@
-// FISO Explorer — English (reference language: every other file must define the same keys). SPDX-License-Identifier: Apache-2.0
+// FISO & MISO Explorer — English (reference language: every other file must define the same keys). SPDX-License-Identifier: Apache-2.0
 window.I18N = window.I18N || {};
 window.LIMITS = window.LIMITS || {};
 window.HELP = window.HELP || {};
@@ -16,9 +16,8 @@ window.I18N.en = {
   'tab.close.confirm': 'Cancel and close',
   'job.queued': 'Waiting: 4 creations are already running',
   'ba.title': 'Batch creation',
-  'ba.home.d': 'Turn a whole library of album folders into FISO images, automatically.',
   'ba.lead':
-    'Add folders of albums: FISO Explorer finds every album inside, reads the tags and artwork of the files, completes them with MusicBrainz and creates the images, 4 at a time.',
+    'Add folders of albums: FISO & MISO Explorer finds every album inside, reads the tags and artwork of the files, completes them with MusicBrainz and creates the images, 4 at a time.',
   'ba.folders': 'Album folders',
   'ba.add': 'Add folders…',
   'ba.add.d': 'Choose one or more folders; the albums inside them, at any depth, are found automatically.',
@@ -30,7 +29,7 @@ window.I18N.en = {
   'ba.mb.d':
     'Tags and artwork of the files come first; MusicBrainz fills in what they do not say (titles, year, label, identifiers, cover). When the match is not certain, the image is created from the tags and marked “to check”.',
   'ba.names':
-    'Images are named “Artist - Album.fiso” (with “- Disc N” for multi-disc albums). Existing images are never replaced.',
+    'Images are named “Artist - Album.fiso” or “Artist - Album.miso” (with “- Disc N” for multi-disc albums). Existing images are never replaced.',
   'ba.noout': 'No output folder chosen',
   'ba.albums': 'Albums',
   'ba.empty': 'No album yet. Add folders, or drop them here.',
@@ -63,18 +62,14 @@ window.I18N.en = {
   'ba.r.mb_error': 'MusicBrainz unreachable',
   'ba.verify.failed': 'The image did not pass its integrity check',
   'nav.recent': 'Open images',
-
   'home.title': 'Your discs, in a single file.',
   'home.lead':
-    'A FISO image keeps a whole audio CD — lossless FLAC audio, disc structure, artwork and metadata — in one open file.',
-  'home.create': 'Create a FISO image',
-  'home.create.d': 'From FLAC/WAV files or a BIN/CUE image.',
-  'home.open': 'Open a FISO image',
-  'home.open.d': 'Explore, listen to and verify a disc.',
-  'home.extract': 'Extract a FISO image',
-  'home.extract.d': 'FLAC or WAV tracks, artwork, metadata.',
-  'home.drop': 'Drop a .fiso file on the window to open it.',
-
+    'FISO keeps a whole audio CD in lossless FLAC. MISO keeps the same disc in MP3. Both hold the disc structure, artwork and metadata in one open file.',
+  'home.open': 'Open an image',
+  'home.open.d': 'Explore, listen to and verify a FISO or MISO disc.',
+  'home.extract': 'Extract tracks',
+  'home.extract.d': 'FLAC, MP3 or WAV tracks, artwork, metadata.',
+  'home.drop': 'Drop a .fiso or .miso file on the window to open it.',
   'ex.disc': 'Disc {n} / {t}',
   'ex.tracks': '{n} tracks',
   'ex.track1': '1 track',
@@ -83,7 +78,7 @@ window.I18N.en = {
   'ex.verify': 'Verify',
   'ex.meta': 'Metadata',
   'ex.codec': 'Audio',
-  'ex.size': 'FISO size',
+  'ex.size': 'Image size',
   'ex.pcm': 'Original PCM',
   'ex.ratio': 'Ratio',
   'ex.mbid': 'MusicBrainz disc ID',
@@ -91,18 +86,15 @@ window.I18N.en = {
   'ex.valid': 'Valid file',
   'ex.audio': 'Intact audio',
   'ex.rip': 'Verified rip',
-
   'st.yes': 'yes',
   'st.no': 'no',
   'st.unchecked': 'not checked',
   'st.noref': 'no reference',
-
   'col.title': 'Title',
   'col.length': 'Length',
   'col.pregap': 'Pre-gap',
   'col.size': 'Size',
   'col.isrc': 'ISRC',
-
   details: 'Track details',
   'details.none': 'Select a track to see its details.',
   'details.indexes': 'Indexes',
@@ -112,18 +104,13 @@ window.I18N.en = {
   'details.pre': 'Pre-emphasis',
   'details.dcp': 'Copy permitted',
   'details.4ch': 'Four channels',
-
   htoa: 'Hidden audio before track 1 ({d})',
-
   untitled: 'Untitled',
-
   track: 'Track {n}',
-
   'album.discs': 'Discs of this album',
   'album.missing': 'missing',
   'album.guess': 'guessed grouping (no shared identifier)',
-
-  'cr.title': 'Create a FISO image',
+  'cr.title': 'Create an image',
   'cr.source': 'Source',
   'cr.meta': 'Information',
   'cr.output': 'Output file',
@@ -146,7 +133,6 @@ window.I18N.en = {
   'cr.choose': 'Choose location…',
   'cr.go': 'Create image',
   'cr.nooutput': 'No file chosen.',
-
   'meta.album': 'Album',
   'meta.artist': 'Album artist',
   'meta.date': 'Date',
@@ -167,7 +153,6 @@ window.I18N.en = {
   'meta.save': 'Save',
   'meta.edit.title': 'Edit metadata',
   'meta.edit.note': 'Only metadata is rewritten: FLAC streams are copied byte-for-byte, never re-encoded.',
-
   'mb.title': 'MusicBrainz',
   'mb.identify': 'Identify this disc',
   'mb.search': 'Search',
@@ -181,7 +166,6 @@ window.I18N.en = {
   'mb.covers': 'Download artwork (Cover Art Archive)',
   'mb.mismatch': 'Warning: this disc of the release has {a} tracks, the image has {b}.',
   'mb.applied': 'Information applied. Check it before saving.',
-
   'xt.title': 'Extract',
   'xt.format': 'Format',
   'xt.flac': 'FLAC tracks',
@@ -200,10 +184,8 @@ window.I18N.en = {
   'xt.dest': 'Destination folder',
   'xt.go': 'Extract',
   'xt.done': '{n} file(s) written',
-
   'reveal.folder': 'Show in folder',
   reveal: 'Show in Finder',
-
   'job.encode': 'FLAC encoding',
   'job.verify': 'Verifying',
   'job.extract': 'Extracting',
@@ -211,23 +193,21 @@ window.I18N.en = {
   'job.cancel': 'Cancel',
   'job.cancelled': 'Cancelled. No partial file was kept.',
   'job.wait': 'Preparing…',
-
   'rep.title': 'Image created',
   'rep.pcm': 'Original PCM size',
-  'rep.fiso': 'FISO image size',
   'rep.ratio': 'Actual compression ratio',
   'rep.pass': '{n} FLAC track(s) kept without re-encoding',
   'rep.encoded': 'Every track encoded with {e}, level {n}',
   'rep.open': 'Open image',
   'rep.warnings': 'Warnings',
-
   'ver.title': 'Verification report',
   'ver.valid.d': 'Signature, version, header, chunk table and the SHA-256 of every chunk.',
   'ver.audio.d': 'Full decode of every FLAC stream, FLAC MD5 check and PCM SHA-256 per segment and for the whole disc.',
+  'ver.audio.mp3':
+    'Every MP3 frame decoded to the declared length, SHA-256 of the stored MP3 data per segment and for the whole disc.',
   'ver.rip.d': 'Checked against an external reference (e.g. AccurateRip). Never inferred from the other two states.',
   'ver.segments': 'Segments',
   'ver.verified': 'Verified: {m}',
-
   'set.title': 'Settings',
   'set.version': 'Version',
   'set.lang': 'Language',
@@ -244,39 +224,28 @@ window.I18N.en = {
   'set.engine.v': 'engine {v}',
   'set.default': 'Default',
   'set.choose': 'Choose…',
-
   'help.title': 'Help',
-  'help.spec': 'Read the FISO v1.0 specification',
+  'help.spec': 'Read the FISO and MISO v1.0 specifications',
   'help.site': 'Project website',
   'help.limits': 'Known limitations of this version',
-
   'about.title': 'About',
-
   ok: 'OK',
-
   cancel: 'Cancel',
-
   close: 'Close',
-
   error: 'Error',
-
   next: 'Continue',
-
   'err.nobin': 'The “fiso” engine was not found ({p}). The application may be incorrectly packaged.',
-  'err.notfiso': 'Only .fiso files can be opened here.',
-
+  'err.notfiso': 'Only .fiso and .miso files can be opened here.',
   'cv.title': 'Convert to a burnable audio CD image',
-
   'ex.tocd': 'Convert for CD',
-
-  'cv.home.d': 'Creates a CD-audio BIN/CUE image to burn with your usual burning software. The FISO image stays untouched.',
+  'cv.home.d': 'Creates a CD-audio BIN/CUE image to burn with your usual burning software. The image you open stays untouched.',
   'cv.d':
-    'A FISO image keeps the audio exactly as archived. To burn a CD, FISO Explorer creates a separate BIN/CUE image in CD audio format that any burning software can write:',
+    'A FISO image keeps the audio exactly as archived. To burn a CD, FISO & MISO Explorer creates a separate BIN/CUE image in CD audio format that any burning software can write:',
   'cv.asis': 'this image is already CD audio: the audio is copied as it is, sample for sample;',
   'cv.align':
     'track starts are placed on CD sectors (1/75 s): moved by less than 7 ms, no sound added or removed between tracks; a little silence completes the end of the disc;',
   'cv.conv': 'the audio, {f}, is converted to 44.1 kHz / 16-bit / stereo (high-quality resampling and dither);',
-  'cv.keep': 'titles, pre-gaps, indexes, ISRC and MCN go into the CUE sheet; the FISO image is not changed.',
+  'cv.keep': 'titles, pre-gaps, indexes, ISRC and MCN go into the CUE sheet; the image is not changed.',
   'cv.consent': 'I accept the conversion (the high resolution is not kept in the BIN/CUE).',
   'cv.dest': 'Destination folder',
   'cv.go': 'Convert',
@@ -285,14 +254,11 @@ window.I18N.en = {
   'cv.done': 'Audio CD image created',
   'cv.done.d':
     'Open the .cue file in your burning software (for example Burn, Toast, ImgBurn or cdrdao) and burn in Disc-at-Once (DAO) mode.',
-
   'job.convert': 'Converting to CD format',
   'job.cd_prepare': 'Preparing the CD image',
   'job.cd_write': 'Writing the BIN/CUE',
-
   'e.needs_conversion': 'This image is not CD audio format (44.1 kHz, 16-bit, stereo): the conversion must be accepted.',
   'e.multichannel': 'This image has more than 2 channels: an audio CD is stereo and FISO does not downmix.',
-
   'w.aligned': 'Track starts aligned to CD sectors (moved by less than 7 ms, no sound added or removed).',
   'w.end_padding': 'A few milliseconds of silence complete the end of the disc.',
   'w.converted': 'The audio was converted to CD format (44.1 kHz / 16-bit / stereo, dithered).',
@@ -301,10 +267,8 @@ window.I18N.en = {
   'w.no_subchannel': 'The drive does not return sub-channel data: pre-gaps (INDEX 00) could not be detected.',
   'w.read_errors': 'Some sectors could not be read reliably: the rip is NOT error-free.',
   'e.not_cdda': 'AccurateRip can only check an image ripped from an audio CD.',
-
   'cr.clear': 'Remove all',
   'cr.clear.q': 'Remove the {n} files from the list?',
-
   'cd.drive': 'Drive',
   'cd.refresh': 'Refresh',
   'cd.eject': 'Eject',
@@ -328,18 +292,15 @@ window.I18N.en = {
   'cd.offset.none': 'This drive is not in the AccurateRip database. Leave 0 if you do not know its offset.',
   'cd.ar': 'Verify with AccurateRip after ripping',
   'cd.go': 'Rip the CD',
-
   'job.rip': 'Reading the CD',
   'job.pregaps': 'Detecting pre-gaps',
   'job.accuraterip': 'Computing AccurateRip',
-
   'rip.title': 'CD ripped',
   'rip.errors.none': 'No read errors',
   'rip.errors': '{n} unreadable sector(s): the rip is NOT error-free',
   'rip.retried': '{n} sector(s) re-read',
   'rip.c2': 'C2 error pointers used',
   'rip.noc2': 'Drive without C2 pointers',
-
   'ar.notrip': 'AccurateRip can only verify images ripped from an audio CD.',
   'ar.title': 'AccurateRip',
   'ar.check': 'Verify with AccurateRip',
@@ -349,22 +310,18 @@ window.I18N.en = {
   'ar.match': 'match (confidence {c})',
   'ar.nomatch': 'no match',
   'ar.marked': 'The “Verified rip” state was recorded in the image.',
-
   'mb.tracks': '{n} tracks',
   'mb.discs': '{d} CDs · {t} tracks',
   'mb.fits': 'same track count',
-
   'set.ar': 'AccurateRip verification',
   'set.ar.d': 'Automatically compares rips with the AccurateRip database (Internet access).',
   'set.reader': 'Default CD drive',
   'set.auto': 'Automatic',
-  'set.thumbs': 'Icons of .fiso files',
-  'set.thumbs.d': 'The Finder shows the front cover as the icon of FISO images (Quick Look extension included in the app).',
-
+  'set.thumbs': 'Icons of .fiso and .miso files',
+  'set.thumbs.d':
+    'The Finder shows the front cover as the icon of FISO and MISO images (Quick Look extension included in the app).',
   'eject.done': 'Disc ejected.',
-
   detail: 'Technical detail',
-
   'e.no_media': 'No disc in the drive.',
   'e.not_cd': 'The disc is not a CD.',
   'e.permission': 'The system refused access to the drive.',
@@ -375,31 +332,66 @@ window.I18N.en = {
   'e.no_discrecording': 'The macOS optical drive service (DiscRecording) is unavailable.',
   'e.no_device': 'The selected drive is no longer available.',
   'e.mixed_mode': 'AccurateRip does not support discs that start with a data track.',
-
   sep: ': ',
-
   'u.bytes': 'B,KB,MB,GB',
-
   'ch.stereo': 'stereo',
   'ch.mono': 'mono',
   'ch.n': '{n} channels',
-
   'pl.failed': 'Playback failed:',
-
   'cd.media.none': 'no disc',
   'cd.media.blank': 'blank disc',
-
   'cr.cue.data': 'This CUE has data tracks: FISO v1.0 stores audio only and will refuse this disc.',
-
-  'about.ref': 'Reference implementation of the open FISO (Flac ISO) v1.0 format.',
+  'about.ref': 'Reference implementation of the open FISO (Flac ISO) and MISO (MP3 ISO) v1.0 formats.',
   'about.data': 'MusicBrainz data (CC0) · Artwork: Cover Art Archive, rights of their respective owners.',
-
   'set.thumbs.fix': 'Re-enable icons',
   'set.thumbs.working': 'Registering the extension…',
   'set.thumbs.ok': 'Extension enabled. Reopen the Finder window to see the covers.',
   'set.thumbs.bad': 'macOS did not enable the extension.',
   'set.thumbs.quarantine': 'macOS still flags the app as “downloaded”: see Help.',
   'set.thumbs.dev': 'Only available in the installed app on macOS.',
+  'fmt.choose': 'Image format',
+  'fmt.fiso.short': 'Lossless FLAC',
+  'fmt.miso.short': 'Compact MP3',
+  'fmt.fiso.d': 'The archive of a disc: bit-exact FLAC audio, the full disc layout, artwork and metadata.',
+  'fmt.miso.d': 'The same disc in MP3 at a fraction of the size, with gapless playback, the disc layout, artwork and metadata.',
+  'home.src.flac': 'FLAC or WAV files',
+  'home.src.mp3': 'MP3, FLAC or WAV files',
+  'home.src.fiso': 'From a FISO image',
+  'home.batch.d': 'Whole folders of albums, as FISO or MISO images.',
+  'cr.files.miso': 'MP3 (kept as they are), FLAC or WAV',
+  'cr.image': 'FISO image',
+  'cr.image.d': 'An archived disc, converted to MP3',
+  'cr.chooseimage': 'Choose an image…',
+  'cr.image.keep': 'Titles, artwork, ISRC, indexes and disc identifiers are carried over. The FISO image is not changed.',
+  'cr.image.miso': 'This is already a MISO image. A MISO image is made from a FISO image, not from another MISO image.',
+  'cr.go.miso': 'Create the MISO image',
+  'cr.mp3.copied': 'MP3 files are stored as they are, without re-encoding. FLAC and WAV files are encoded to MP3.',
+  'cr.mp3.fiso': 'MP3 files are lossy: they can only go into a MISO image.',
+  'cr.mp3.switch': 'Switch to MISO',
+  'mp3.quality': 'MP3 encoding',
+  'mp3.quality.d': 'Used for FLAC, WAV and CD audio. MP3 files you add are never re-encoded.',
+  'mp3.default': 'default',
+  'mp3.cbr': '{n} kbps constant bitrate',
+  'mp3.vbr': 'Variable bitrate V{q}',
+  'mp3.avg': '{n} kbps on average',
+  'ex.signal': 'Signal',
+  'ex.tomiso': 'Convert to MISO',
+  'tomiso.d': 'Create an MP3 version of this disc as a MISO image',
+  'xt.mp3': 'MP3 tracks',
+  'xt.mp3.d': 'Copied from the image without re-encoding, with tags and artwork',
+  'xt.wav.mp3': 'WAV tracks',
+  'xt.wav.mp3.d': 'Decoded MP3 audio, gapless',
+  'rep.size': '{f} image size',
+  'rep.mp3copied': '{n} MP3 track(s) kept without re-encoding',
+  'rep.mp3encoded': 'Encoded with {e}, {q}',
+  'ba.as': '{f} images',
+  'ba.fiso.d': 'Lossless images from FLAC or WAV albums. MP3 albums are skipped.',
+  'ba.miso.d': 'MP3 images from MP3, FLAC or WAV albums. MP3 files are kept as they are.',
+  'ba.lossy': 'MP3 album: choose MISO images to include it.',
+  'ba.s.skipped': 'Skipped',
+  'ba.sum.skipped': '{n} skipped',
+  'ar.miso': 'AccurateRip compares the exact audio of a CD: it cannot verify a MISO image, whose audio is MP3.',
+  'cv.miso': 'the MP3 audio is decoded for the CD: the CD sounds like the MISO image, not like the original disc.',
 };
 window.LIMITS.en = [
   'CD reading (macOS, Windows, Linux): tested with simulated drives, not yet validated with real drives.',
@@ -413,15 +405,17 @@ window.LIMITS.en = [
 window.HELP.en = `
 <h3>Creating an image</h3>
 <p>Pick a source (FLAC/WAV files, one track per file, or a .cue sheet), fill in the information — with MusicBrainz if you like —, set the disc number and the total number of discs, then choose where to save. Audio is compressed with FLAC level 8, verified while encoding, then the whole image is read back and checked.</p>
+<h3>MISO images</h3>
+<p>A MISO image is the MP3 counterpart of a FISO image: one file per disc, with the same disc layout, pre-gaps, indexes, artwork and metadata. MP3 files are stored as they are; FLAC, WAV, BIN/CUE and CD audio are encoded with LAME (320 kbps constant bitrate by default). Encoder delay and padding are recorded, so tracks play back without gaps. “Convert to MISO” makes an MP3 version of an open FISO image and leaves the FISO image untouched. The reverse is not offered: MP3 audio cannot become lossless again.</p>
 <h3>Multi-disc albums</h3>
-<p>One image is one physical disc. For disc 2, use “Join an existing disc” and pick the disc 1 image: the album then shares one identifier and FISO Explorer groups the discs found in the same folder.</p>
+<p>One image is one physical disc. For disc 2, use “Join an existing disc” and pick the disc 1 image: the album then shares one identifier and FISO & MISO Explorer groups the discs found in the same folder.</p>
 <h3>The three integrity states</h3>
 <p><b>Valid file</b>: the structure conforms. <b>Intact audio</b>: decoded audio matches the stored fingerprints exactly. <b>Verified rip</b>: the content was compared with an external reference. These states are independent.</p>
 <h3>Pre-gaps</h3>
 <p>A track’s pre-gap (INDEX 00) is stored at the end of the previous track, as on the disc timeline. Transitions stay seamless and every track can be extracted to FLAC without re-encoding.</p>
 <h3>Ripping an audio CD</h3>
-<p>In “Create”, choose “Audio CD”. FISO Explorer reads the table of contents, CD-Text, ISRC and MCN codes, then queries MusicBrainz. Secure mode re-reads every sector until two identical reads are obtained; sectors that remain doubtful are listed in the report, never hidden. Set your drive’s read offset (button “Look up in AccurateRip”) so that AccurateRip verification is possible.</p>
+<p>In “Create”, choose “Audio CD”. FISO & MISO Explorer reads the table of contents, CD-Text, ISRC and MCN codes, then queries MusicBrainz. Secure mode re-reads every sector until two identical reads are obtained; sectors that remain doubtful are listed in the report, never hidden. Set your drive’s read offset (button “Look up in AccurateRip”) so that AccurateRip verification is possible.</p>
 <h3>Burning a CD</h3>
-<p>A FISO image is an archive: it keeps the audio exactly as created, high resolution included. To burn a CD, use “Convert to a burnable audio CD image”: FISO Explorer writes a CD-audio BIN/CUE image (tracks placed on CD sectors, conversion only if you accept it), which you then burn with your usual burning software in Disc-at-Once (DAO) mode. Titles, pre-gaps, indexes, ISRC and MCN go into the CUE sheet; the FISO image is never modified.</p>
+<p>A FISO image is an archive: it keeps the audio exactly as created, high resolution included. To burn a CD, use “Convert to a burnable audio CD image”: FISO & MISO Explorer writes a CD-audio BIN/CUE image (tracks placed on CD sectors, conversion only if you accept it), which you then burn with your usual burning software in Disc-at-Once (DAO) mode. Titles, pre-gaps, indexes, ISRC and MCN go into the CUE sheet; the FISO image is never modified.</p>
 <h3>Icons in the Finder</h3>
-<p>FISO Explorer installs a Quick Look extension: .fiso files show their album’s front cover. If the icons do not appear, click “Re-enable icons” in Settings, then reopen the Finder window. If the app was downloaded, macOS may block its extension while it is flagged as “downloaded”: in Terminal, run <code>xattr -dr com.apple.quarantine "/Applications/FISO Explorer.app"</code>, relaunch FISO Explorer, then re-enable the icons.</p>`;
+<p>FISO & MISO Explorer installs a Quick Look extension: .fiso files show their album’s front cover. If the icons do not appear, click “Re-enable icons” in Settings, then reopen the Finder window. If the app was downloaded, macOS may block its extension while it is flagged as “downloaded”: in Terminal, run <code>xattr -dr com.apple.quarantine "/Applications/FISO & MISO Explorer.app"</code>, relaunch FISO & MISO Explorer, then re-enable the icons.</p>`;

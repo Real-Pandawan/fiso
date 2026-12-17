@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds FISO Explorer for macOS and produces the .dmg installer.
+# Builds FISO & MISO Explorer for macOS and produces the .dmg installer.
 #   ./packaging/macos/build-mac.sh x64     # Intel
 #   ./packaging/macos/build-mac.sh arm64   # Apple Silicon
 # Requirements: Xcode Command Line Tools, CMake >= 3.20, Node.js >= 20, git.
@@ -38,15 +38,22 @@ if [[ "$CMAKE_ARCH" == "$(uname -m)" ]]; then
   (cd "$BUILD" && ctest --output-on-failure)
 fi
 
-BIN="$BUILD/fiso-cli/fiso"
-[[ "$(lipo -archs "$BIN")" == "$CMAKE_ARCH" ]] || fail "unexpected architecture for fiso"
-if otool -L "$BIN" | tail -n +2 | grep -v -E '/usr/lib/|/System/Library/'; then
-  fail "fiso depends on a non-system library (see above)"
-fi
+BIN="$BUILD/bin/fiso"
+LAME="$BUILD/bin/libmp3lame.dylib"
+[[ -f "$LAME" ]] || fail "the LAME library was not built"
+for f in "$BIN" "$LAME"; do
+  [[ "$(lipo -archs "$f")" == "$CMAKE_ARCH" ]] || fail "unexpected architecture for $(basename "$f")"
+  if otool -L "$f" | tail -n +2 | grep -v -E '/usr/lib/|/System/Library/|@rpath/libmp3lame'; then
+    fail "$(basename "$f") depends on a non-system library (see above)"
+  fi
+done
 
 step "Application bundle"
 mkdir -p "$APP/bin"
+rm -f "$APP/bin/"*
 cp "$BIN" "$APP/bin/fiso"
+# LAME (LGPL) stays a separate library next to the tool, which loads it when it encodes MP3
+cp "$LAME" "$APP/bin/libmp3lame.dylib"
 APPEX="$APP/native-build/FISOThumbnail.appex/Contents"
 rm -rf "$APP/native-build" && mkdir -p "$APPEX/MacOS"
 cp "$APP/native/thumbnail/Info.plist" "$APPEX/"
@@ -57,10 +64,11 @@ npm ci --no-audit --no-fund
 rm -rf dist
 export CSC_IDENTITY_AUTO_DISCOVERY=false
 npx electron-builder --mac dir "--$ARCH" --publish never
-APPDIR="$(ls -d dist/mac*/"FISO Explorer.app" | head -1)"
+APPDIR="$(ls -d dist/mac*/"FISO & MISO Explorer.app" | head -1)"
 [[ -d "$APPDIR" ]] || fail "application bundle not produced"
 
 step "Ad hoc signature"
+codesign --force --sign - "$APPDIR/Contents/Resources/bin/libmp3lame.dylib"
 codesign --force --sign - "$APPDIR/Contents/Resources/bin/fiso"
 codesign --force --deep --sign - "$APPDIR"
 codesign --force --sign - --entitlements native/thumbnail/entitlements.plist "$APPDIR/Contents/PlugIns/FISOThumbnail.appex"

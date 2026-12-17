@@ -1,11 +1,12 @@
-// Batch creation: finds album folders, reads their FLAC tags and artwork, and completes the
-// metadata with MusicBrainz. Runs in the main process. SPDX-License-Identifier: Apache-2.0
+// Batch creation: finds album folders, reads the tags and artwork of their FLAC and MP3 files,
+// and completes the metadata with MusicBrainz. Runs in the main process.
+// SPDX-License-Identifier: Apache-2.0
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const AUDIO = /\.(flac|wav)$/i;
+const AUDIO = /\.(flac|wav|mp3)$/i;
 const IMAGE = /\.(jpe?g|png)$/i;
 const COVER_NAMES = ['cover', 'folder', 'front', 'albumart', 'album'];
 const MAX_DEPTH = 8;
@@ -90,6 +91,139 @@ function parsePicture(b) {
   return { type, mime, data };
 }
 
+// ------------------------------------------------------------------ MP3 metadata (ID3v2)
+const ID3_TEXT = {
+  TIT2: 'TITLE',
+  TPE1: 'ARTIST',
+  TALB: 'ALBUM',
+  TPE2: 'ALBUMARTIST',
+  TRCK: 'TRACKNUMBER',
+  TPOS: 'DISCNUMBER',
+  TDRC: 'DATE',
+  TYER: 'DATE',
+  TCON: 'GENRE',
+  TPUB: 'LABEL',
+  TSST: 'DISCSUBTITLE',
+  TT2: 'TITLE',
+  TP1: 'ARTIST',
+  TAL: 'ALBUM',
+  TP2: 'ALBUMARTIST',
+  TRK: 'TRACKNUMBER',
+  TPA: 'DISCNUMBER',
+  TYE: 'DATE',
+  TCO: 'GENRE',
+};
+const ID3_TXXX = { BARCODE: 'BARCODE', CATALOGNUMBER: 'CATALOGNUMBER', 'ALBUM ARTIST': 'ALBUMARTIST' };
+
+// Text of an ID3 frame in one of its four encodings; the first of several values.
+function id3Text(b) {
+  const enc = b[0];
+  let s;
+  if (enc === 1 || enc === 2) {
+    let body = b.subarray(1);
+    let le = enc === 1;
+    if (enc === 1 && body.length >= 2) {
+      le = !(body[0] === 0xfe && body[1] === 0xff);
+      if ((body[0] === 0xff && body[1] === 0xfe) || (body[0] === 0xfe && body[1] === 0xff)) body = body.subarray(2);
+    }
+    const u = Buffer.from(body.subarray(0, body.length & ~1));
+    if (!le) u.swap16();
+    s = u.toString('utf16le');
+  } else s = b.toString(enc === 3 ? 'utf8' : 'latin1', 1);
+  return s.split('\0')[0].trim();
+}
+
+function unsync(b) {
+  const out = [];
+  for (let i = 0; i < b.length; i++) {
+    out.push(b[i]);
+    if (b[i] === 0xff && b[i + 1] === 0x00) i++;
+  }
+  return Buffer.from(out);
+}
+
+// Reads the ID3v2 tag at the start of an MP3 file: text frames and the front cover.
+function readMp3Tags(file) {
+  const out = { tags: {}, picture: null };
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const h = Buffer.alloc(10);
+    if (fs.readSync(fd, h, 0, 10, 0) !== 10 || h.toString('latin1', 0, 3) !== 'ID3') return out;
+    const ver = h[3];
+    const size = ((h[6] & 0x7f) << 21) | ((h[7] & 0x7f) << 14) | ((h[8] & 0x7f) << 7) | (h[9] & 0x7f);
+    if (ver < 2 || ver > 4 || size > MAX_PICTURE + (1 << 20)) return out;
+    let body = Buffer.alloc(size);
+    fs.readSync(fd, body, 0, size, 10);
+    if (h[5] & 0x80 && ver < 4) body = unsync(body); // whole-tag unsynchronisation (v2.2, v2.3)
+    let p = 0;
+    if (h[5] & 0x40 && ver >= 3)
+      p =
+        ver === 4
+          ? ((body[0] & 0x7f) << 21) | ((body[1] & 0x7f) << 14) | ((body[2] & 0x7f) << 7) | (body[3] & 0x7f)
+          : body.readUInt32BE(0) + 4;
+    const idLen = ver === 2 ? 3 : 4;
+    const headLen = ver === 2 ? 6 : 10;
+    while (p + headLen <= body.length) {
+      const id = body.toString('latin1', p, p + idLen);
+      if (!/^[A-Z0-9]+$/.test(id)) break; // padding
+      let len =
+        ver === 2
+          ? body.readUIntBE(p + 3, 3)
+          : ver === 4
+            ? ((body[p + 4] & 0x7f) << 21) | ((body[p + 5] & 0x7f) << 14) | ((body[p + 6] & 0x7f) << 7) | (body[p + 7] & 0x7f)
+            : body.readUInt32BE(p + 4);
+      const flags = ver === 4 ? body[p + 9] : 0;
+      let data = body.subarray(p + headLen, p + headLen + len);
+      p += headLen + len;
+      if (ver === 4 && flags & 0x01) data = data.subarray(4); // data length indicator
+      if (ver === 4 && flags & 0x02) data = unsync(data);
+      if (!data.length) continue;
+      if (ID3_TEXT[id]) {
+        const k = ID3_TEXT[id];
+        if (!(k in out.tags)) out.tags[k] = id3Text(data);
+      } else if (id === 'TXXX') {
+        // TXXX: encoding, description, NUL, value
+        const enc = data[0];
+        const step = enc === 1 || enc === 2 ? 2 : 1;
+        let i = 1;
+        while (i + step <= data.length && !(data[i] === 0 && (step === 1 || data[i + 1] === 0))) i += step;
+        const desc = id3Text(data.subarray(0, i)).toUpperCase();
+        const value = id3Text(Buffer.concat([Buffer.from([enc]), data.subarray(i + step)]));
+        const k = ID3_TXXX[desc];
+        if (k && value && !(k in out.tags)) out.tags[k] = value;
+      } else if ((id === 'APIC' || id === 'PIC') && !out.picture?.front) {
+        // APIC: encoding, MIME type (NUL-terminated), picture type, description, data.
+        // PIC (ID3v2.2): encoding, 3-letter format, picture type, description, data.
+        const enc = data[0];
+        let i = 1;
+        if (id === 'PIC') i = 4;
+        else {
+          while (i < data.length && data[i] !== 0) i++;
+          i++;
+        }
+        const type = data[i++];
+        const step = enc === 1 || enc === 2 ? 2 : 1;
+        while (i + step <= data.length && !(data[i] === 0 && (step === 1 || data[i + 1] === 0))) i += step;
+        const img = data.subarray(i + step);
+        if (imageKind(img)) out.picture = { type, data: Buffer.from(img), front: type === 3 };
+      }
+    }
+  } catch {
+    /* unreadable tag */
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+  return out;
+}
+
+// Tags and front cover of a FLAC or MP3 file (WAV files have none).
+function readAudioTags(file) {
+  if (/\.flac$/i.test(file)) return readFlacTags(file);
+  if (/\.mp3$/i.test(file)) return readMp3Tags(file);
+  return { tags: {}, picture: null };
+}
+
 function imageKind(buf) {
   if (buf[0] === 0xff && buf[1] === 0xd8) return 'jpg';
   if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
@@ -167,11 +301,7 @@ const stripTrackName = (name) =>
 
 // Splits a folder into discs (DISCNUMBER tags) and builds one album description per disc.
 function describeFolder(folder, coverDir) {
-  const tracks = folder.files.map((file) => {
-    const isFlac = /\.flac$/i.test(file);
-    const { tags, picture } = isFlac ? readFlacTags(file) : { tags: {}, picture: null };
-    return { file, tags, picture };
-  });
+  const tracks = folder.files.map((file) => ({ file, ...readAudioTags(file) }));
   const byDisc = new Map();
   for (const tr of tracks) {
     const d = firstNumber(tr.tags.DISCNUMBER) || 1;
@@ -208,6 +338,8 @@ function describeFolder(folder, coverDir) {
       dir: folder.dir,
       files: list.map((x) => x.file),
       tagged: !!tag('ALBUM'),
+      // MP3 files can only go in a MISO image
+      lossy: list.some((x) => /\.mp3$/i.test(x.file)),
       taggedTitles: list.map((x) => !!x.tags.TITLE),
       mixed: albums.size > 1,
       album: {
@@ -298,9 +430,9 @@ const safeName = (s) =>
     .trim()
     .slice(0, 180);
 
-function outputName(a) {
+function outputName(a, format = 'fiso') {
   const base = [a.album.artist, a.album.title].filter(Boolean).join(' - ') || 'Album';
-  return safeName(base + (a.disc.total > 1 ? ` - Disc ${a.disc.number}` : '')) + '.fiso';
+  return safeName(base + (a.disc.total > 1 ? ` - Disc ${a.disc.number}` : '')) + (format === 'miso' ? '.miso' : '.fiso');
 }
 
 const clean = (o) =>
@@ -319,15 +451,21 @@ function createPlan(a, outDir, options) {
   const pictures = [];
   if (a.front) pictures.push({ type: 3, path: a.front });
   if (a.back) pictures.push({ type: 4, path: a.back });
-  return {
-    output: path.join(outDir, outputName(a)),
-    overwrite: false,
-    compression: options.compression ?? 8,
-    flac_passthrough: !options.reencode,
-    meta,
-    pictures,
-    source: { kind: 'files', files: a.files },
-  };
+  const format = options.format === 'miso' ? 'miso' : 'fiso';
+  const plan = { output: path.join(outDir, outputName(a, format)), overwrite: false, format, meta, pictures };
+  if (format === 'miso') plan.mp3 = options.mp3 || { mode: 'cbr', bitrate: 320 };
+  else Object.assign(plan, { compression: options.compression ?? 8, flac_passthrough: !options.reencode });
+  plan.source = { kind: 'files', files: a.files };
+  return plan;
 }
 
-module.exports = { readFlacTags, findAlbumFolders, describeFolder, completeWithMusicBrainz, createPlan, outputName };
+module.exports = {
+  readFlacTags,
+  readMp3Tags,
+  readAudioTags,
+  findAlbumFolders,
+  describeFolder,
+  completeWithMusicBrainz,
+  createPlan,
+  outputName,
+};

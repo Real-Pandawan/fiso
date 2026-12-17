@@ -9,7 +9,14 @@
 | Node.js | 20 or later (`brew install node`) | 20 or later | 20 or later |
 | git | yes | yes | yes |
 
-The first build downloads libFLAC 1.4.3 from https://github.com/xiph/flac and links it statically, so the `fiso` tool has no runtime dependency.
+The first build downloads two libraries:
+
+* libFLAC 1.4.3 from https://github.com/xiph/flac, linked statically.
+* LAME 3.100 (MP3 encoder) from https://lame.sourceforge.io, built as a separate shared library (`libmp3lame.dylib`, `libmp3lame.so` or `mp3lame.dll`). LAME is LGPL: it is never linked into FISO. The `fiso` tool loads it at run time from its own folder (then from the system) only when it encodes MP3, so reading and creating FISO images never need it.
+
+The MP3 decoder (minimp3, CC0) is included in `libfiso/third_party/`. To build without network access, unpack the LAME source release and pass `-DFETCHCONTENT_SOURCE_DIR_LAME=/path/to/lame-3.100`.
+
+The tool, the test program and the LAME library are written to `build/bin/` (`build/bin/Release/` with Visual Studio).
 
 ## Engine, command-line tool and tests
 
@@ -33,7 +40,7 @@ CMake options:
 cmake --build build --config Release
 cd fiso-explorer
 npm install
-npm start          # uses ../build/fiso-cli/fiso
+npm start          # uses ../build/bin/fiso
 npm run lint       # ESLint and translation check
 ```
 
@@ -41,7 +48,7 @@ npm run lint       # ESLint and translation check
 
 ## Installers
 
-Each script builds the engine, runs the tests, then packages the application. The result is written to `fiso-explorer/dist/`.
+Each script builds the engine, runs the tests, then packages the application with the `fiso` tool and the LAME library next to it. The result is written to `fiso-explorer/dist/`.
 
 | Target | Run on | Command | Result |
 |---|---|---|---|

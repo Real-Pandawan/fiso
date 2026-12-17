@@ -1,4 +1,4 @@
-# Builds FISO Explorer for Windows x64 and produces the installer (.exe).
+# Builds FISO & MISO Explorer for Windows x64 and produces the installer (.exe).
 #   powershell -ExecutionPolicy Bypass -File packaging\windows\build-windows.ps1
 # Requirements: Visual Studio 2022 (or Build Tools) with "Desktop development with C++",
 # CMake >= 3.20, Node.js >= 20, git.
@@ -31,10 +31,16 @@ Push-Location $Build
 try { Run ctest -C Release --output-on-failure } finally { Pop-Location }
 
 Step 'Application'
-$Bin = Join-Path $Build 'fiso-cli\Release\fiso.exe'
+$Bin  = Join-Path $Build 'bin\Release\fiso.exe'
+$Lame = Join-Path $Build 'bin\Release\mp3lame.dll'
 if (-not (Test-Path $Bin)) { throw "fiso.exe not found at $Bin" }
-New-Item -ItemType Directory -Force -Path (Join-Path $App 'bin') | Out-Null
-Copy-Item $Bin (Join-Path $App 'bin\fiso.exe') -Force
+if (-not (Test-Path $Lame)) { throw "mp3lame.dll not found at $Lame" }
+$AppBin = Join-Path $App 'bin'
+if (Test-Path $AppBin) { Remove-Item -Recurse -Force $AppBin }
+New-Item -ItemType Directory -Force -Path $AppBin | Out-Null
+Copy-Item $Bin (Join-Path $AppBin 'fiso.exe') -Force
+# LAME (LGPL) stays a separate library next to the tool, which loads it when it encodes MP3
+Copy-Item $Lame (Join-Path $AppBin 'mp3lame.dll') -Force
 
 Push-Location $App
 try {

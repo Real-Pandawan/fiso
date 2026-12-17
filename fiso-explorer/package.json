@@ -1,10 +1,10 @@
 {
   "name": "fiso-explorer",
-  "productName": "FISO Explorer",
-  "version": "1.2.0",
-  "description": "Reference application for the FISO (Flac ISO) open audio disc image format",
+  "productName": "FISO & MISO Explorer",
+  "version": "2.0.0",
+  "description": "Reference application for the FISO (lossless FLAC) and MISO (MP3) open audio disc image formats",
   "main": "src/main.js",
-  "author": "Anthony Gentil — Retro-Spare <https://dev.retro-spare.fr>",
+  "author": "Rillettes Studio <https://rillettes-studio.fr>",
   "license": "Apache-2.0",
   "homepage": "https://github.com/Real-Pandawan/fiso",
   "repository": {
@@ -32,8 +32,8 @@
   },
   "build": {
     "appId": "fr.retrospare.fiso-explorer",
-    "productName": "FISO Explorer",
-    "copyright": "© 2026 Anthony Gentil — Retro-Spare. Apache-2.0",
+    "productName": "FISO & MISO Explorer",
+    "copyright": "© 2026 Rillettes Studio. Apache-2.0",
     "directories": {
       "output": "dist",
       "buildResources": "resources"
@@ -48,7 +48,10 @@
         "to": "bin",
         "filter": [
           "fiso",
-          "fiso.exe"
+          "fiso.exe",
+          "libmp3lame.dylib",
+          "libmp3lame.so",
+          "mp3lame.dll"
         ]
       },
       {
@@ -61,6 +64,17 @@
       {
         "from": "../LICENSE",
         "to": "LICENSE"
+      },
+      {
+        "from": "../THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      },
+      {
+        "from": "../licenses",
+        "to": "licenses",
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "fileAssociations": [
@@ -73,6 +87,16 @@
         "icon": "resources/fiso-document",
         "isPackage": false,
         "mimeType": "application/x-fiso-image"
+      },
+      {
+        "ext": "miso",
+        "name": "MISO Disc Image",
+        "description": "MISO MP3 audio disc image",
+        "role": "Editor",
+        "rank": "Owner",
+        "icon": "resources/miso-document",
+        "isPackage": false,
+        "mimeType": "application/x-miso-image"
       }
     ],
     "mac": {
@@ -85,7 +109,7 @@
       "hardenedRuntime": false,
       "minimumSystemVersion": "12.0",
       "extendInfo": {
-        "NSHumanReadableCopyright": "© 2026 Anthony Gentil — Retro-Spare",
+        "NSHumanReadableCopyright": "© 2026 Rillettes Studio",
         "UTExportedTypeDeclarations": [
           {
             "UTTypeIdentifier": "fr.retrospare.fiso-image",
@@ -102,6 +126,22 @@
                 "application/x-fiso-image"
               ]
             }
+          },
+          {
+            "UTTypeIdentifier": "fr.retrospare.miso-image",
+            "UTTypeDescription": "MISO Disc Image",
+            "UTTypeConformsTo": [
+              "public.data",
+              "public.audio"
+            ],
+            "UTTypeTagSpecification": {
+              "public.filename-extension": [
+                "miso"
+              ],
+              "public.mime-type": [
+                "application/x-miso-image"
+              ]
+            }
           }
         ]
       },
@@ -113,7 +153,7 @@
       ]
     },
     "dmg": {
-      "title": "FISO Explorer ${version}",
+      "title": "FISO & MISO Explorer ${version}",
       "background": "resources/dmg-background.png",
       "iconSize": 112,
       "window": {
@@ -134,7 +174,7 @@
         }
       ]
     },
-    "artifactName": "FISO-Explorer-${version}-${os}-${arch}.${ext}",
+    "artifactName": "FISO-MISO-Explorer-${version}-${os}-${arch}.${ext}",
     "win": {
       "target": [
         {
@@ -152,7 +192,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "FISO Explorer"
+      "shortcutName": "FISO & MISO Explorer"
     },
     "linux": {
       "target": [
@@ -165,10 +205,11 @@
       ],
       "category": "Audio",
       "icon": "resources/icon.png",
-      "synopsis": "Open lossless audio CD image format (FLAC)",
+      "synopsis": "Open audio CD image formats: lossless FLAC (FISO) and MP3 (MISO)",
       "executableName": "fiso-explorer",
       "mimeTypes": [
-        "application/x-fiso-image"
+        "application/x-fiso-image",
+        "application/x-miso-image"
       ],
       "syncDesktopName": true
     },

@@ -1,4 +1,4 @@
-// FISO Explorer — renderer. SPDX-License-Identifier: Apache-2.0
+// FISO & MISO Explorer — renderer. SPDX-License-Identifier: Apache-2.0
 'use strict';
 
 const api = window.fiso;
@@ -375,39 +375,63 @@ function render() {
 }
 
 // ------------------------------------------------------------------ home
+// Home: the two image formats side by side, each with the ways to make one, then the tools that
+// work on existing images, then the images open in this window.
 function renderHome(v) {
-  const card = (id, ic, title, desc) => `
-    <button class="card action" data-act="${id}">
-      <div class="ic">${icon(ic)}</div><div><h3>${esc(title)}</h3><p>${esc(desc)}</p></div></button>`;
-  v.innerHTML = `<div>
+  const src = (format, kind, ic, label) =>
+    `<button class="src-btn" data-new="${format}" data-kind="${kind}">${icon(ic)}<span>${esc(label)}</span></button>`;
+  const panel = (f) => `
+    <section class="format-panel ${f}">
+      <div class="fp-head">
+        <span class="disc-art ${f}" aria-hidden="true"></span>
+        <div><h2>${f.toUpperCase()}</h2><p class="fp-kind">${esc(t('fmt.' + f + '.short'))}</p></div>
+      </div>
+      <p class="fp-text">${esc(t('fmt.' + f + '.d'))}</p>
+      <div class="fp-sources">
+        ${src(f, 'cd', 'disc', t('cr.cd'))}
+        ${src(f, 'files', 'music', t(f === 'miso' ? 'home.src.mp3' : 'home.src.flac'))}
+        ${src(f, 'cue', 'file', t('cr.cue'))}
+      </div>
+      ${
+        f === 'miso'
+          ? `<button class="fp-convert" data-new="miso" data-kind="image">${icon('convert')}<span><b>${esc(t('home.src.fiso'))}</b><span>${esc(t('cr.image.d'))}</span></span></button>`
+          : `<p class="fp-note">${icon('check')}<span>${esc(t('cr.passthrough'))}</span></p>`
+      }
+    </section>`;
+  const tool = (id, ic, title, desc) =>
+    `<button class="tool" data-act="${id}">${icon(ic)}<span><b>${esc(title)}</b><span>${esc(desc)}</span></span></button>`;
+  v.innerHTML = `<div class="home">
     <div class="hero"><h1>${esc(t('home.title'))}</h1><p>${esc(t('home.lead'))}</p></div>
-    <div class="actions">
-      ${card('create', 'plus', t('home.create'), t('home.create.d'))}
-      ${card('batch', 'folder', t('ba.title'), t('ba.home.d'))}
-      ${card('open', 'folder', t('home.open'), t('home.open.d'))}
-      ${card('extract', 'extract', t('home.extract'), t('home.extract.d'))}
-      ${card('convert', 'disc', t('cv.title'), t('cv.home.d'))}
+    <div class="formats">${panel('fiso')}${panel('miso')}</div>
+    <div class="tools">
+      ${tool('open', 'folder', t('home.open'), t('home.open.d'))}
+      ${tool('batch', 'stack', t('ba.title'), t('home.batch.d'))}
+      ${tool('extract', 'extract', t('home.extract'), t('home.extract.d'))}
+      ${tool('convert', 'burn', t('cv.title'), t('cv.home.d'))}
     </div>
     ${
       S.docs.length
-        ? `<div class="section-title" style="margin-top:28px">${esc(t('nav.recent'))}</div><div class="open-docs">${S.docs
+        ? `<h2 class="home-sub">${esc(t('nav.recent'))}</h2><div class="shelf">${S.docs
             .map((d) => {
               const m = d.info.meta;
-              return `<button class="card open-doc" data-doc="${esc(d.path)}">${icon('disc')}<span class="lbl"><b>${esc(m.album.title)}</b><span class="sub">${esc(t('ex.disc', { n: m.disc.number, t: m.disc.total }))} · ${esc(basename(d.path))}</span></span></button>`;
+              const f = (d.info.format || 'FISO').toLowerCase();
+              const front = d.info.covers.find((c) => c.type === 3) || d.info.covers[0];
+              return `<button class="sleeve" data-doc="${esc(d.path)}" title="${esc(d.path)}">
+                <span class="art">${front ? `<img src="${front.dataUrl}" alt="">` : icon('disc', 'placeholder')}<span class="fmt ${f}">${f.toUpperCase()}</span></span>
+                <b>${esc(m.album.title)}</b><span class="sub">${esc(m.album.artist || basename(d.path))}</span></button>`;
             })
             .join('')}</div>`
-        : ''
+        : `<p class="home-foot">${icon('info')}<span>${esc(t('home.drop'))}</span></p>`
     }
-    <div class="home-foot">${icon('info')}<span>${esc(t('home.drop'))}</span></div>
     ${S.appInfo && !S.appInfo.binOk ? `<p class="error-text" style="margin-top:16px">${esc(t('err.nobin', { p: S.appInfo.bin }))}</p>` : ''}
   </div>`;
+  $$('[data-new]', v).forEach((b) => (b.onclick = () => startNew(b.dataset.new, b.dataset.kind)));
   $$('[data-act]', v).forEach(
     (b) =>
       (b.onclick = async () => {
         const a = b.dataset.act;
-        if (a === 'create') go('create');
+        if (a === 'open') openDialog();
         else if (a === 'batch') go('batch');
-        else if (a === 'open') openDialog();
         else if (a === 'extract') {
           const p = await openDialog();
           if (p) extractDialog();
@@ -422,6 +446,38 @@ function renderHome(v) {
         go('explorer');
       }),
   );
+}
+
+// Opens the creation page (or batch page) for a format, with a source already chosen.
+function startNew(format, kind) {
+  if (kind === 'batch') {
+    if (!S.batch?.running) S.batch = null;
+    go('batch');
+    if (S.batch && !S.batch.running) {
+      S.batch.format = format;
+      render();
+    }
+    return;
+  }
+  if (!isActiveJob(S.create?.job)) S.create = null;
+  go('create');
+  const C = S.create;
+  if (C.format !== format) $(`[data-format="${format}"]`)?.click();
+  $({ cd: '#src-cd', files: '#src-files', cue: '#src-cue', image: '#src-image' }[kind])?.click();
+}
+
+// "Convert to MISO": a creation page in a new tab, filled from the open FISO image.
+function convertToMiso(d = doc()) {
+  if (!d) return;
+  if (d.info.format === 'MISO') return toast(t('cr.image.miso'), true);
+  openTab('create');
+  const C = S.create;
+  C.format = lastFormat = 'miso';
+  C.kind = 'image';
+  C.image = { path: d.path, info: d.info };
+  Object.assign(C.form, formStateFromMeta(d.info.meta, d.info.covers));
+  C.out = d.path.replace(/\.fiso$/i, '') + '.miso';
+  render();
 }
 
 // ------------------------------------------------------------------ opening images
@@ -497,13 +553,15 @@ function renderExplorer(v) {
   const chLabel = a.channels === 2 ? t('ch.stereo') : a.channels === 1 ? t('ch.mono') : t('ch.n', { n: a.channels });
   const nTracks = i.tracks.length;
   const playing = S.player.path === d.path ? S.player.currentTrack : null;
+  const fmt = i.format || 'FISO';
+  const isMiso = fmt === 'MISO';
 
   v.innerHTML = `<div>
     <div class="album-head">
       <div class="cover">${front ? `<img src="${front.dataUrl}" alt="">` : icon('disc', 'placeholder')}
         ${back ? `<div class="cover-back" id="show-back" title="${esc(t('meta.back'))}"><img src="${back.dataUrl}" alt=""></div>` : ''}</div>
       <div>
-        <div class="eyebrow">${esc(t('ex.disc', { n: m.disc.number, t: m.disc.total }))}${m.disc.subtitle ? ' — ' + esc(m.disc.subtitle) : ''}</div>
+        <div class="eyebrow"><span class="fmt ${fmt.toLowerCase()}">${fmt}</span><span>${esc(t('ex.disc', { n: m.disc.number, t: m.disc.total }))}${m.disc.subtitle ? ': ' + esc(m.disc.subtitle) : ''}</span></div>
         <h1 class="album-title">${esc(m.album.title)}</h1>
         <div class="album-artist">${esc(m.album.artist || '')}</div>
         <div class="chips">
@@ -517,15 +575,20 @@ function renderExplorer(v) {
           <button class="btn" id="b-extract">${icon('extract')}${esc(t('ex.extract'))}</button>
           <button class="btn" id="b-verify">${icon('shield')}${esc(t('ex.verify'))}</button>
           <button class="btn" id="b-meta">${icon('edit')}${esc(t('ex.meta'))}</button>
+          ${isMiso ? '' : `<button class="btn" id="b-miso" title="${esc(t('tomiso.d'))}">${icon('convert')}${esc(t('ex.tomiso'))}</button>`}
           <button class="btn" id="b-cd" title="${esc(t('cv.title'))}">${icon('burn')}${esc(t('ex.tocd'))}</button>
         </div>
       </div>
     </div>
 
     <div class="facts">
-      <div class="fact"><div class="k">${esc(t('ex.codec'))}</div><div class="v">FLAC · ${(a.sample_rate / 1000).toLocaleString(S.settings.lang)} kHz · ${a.bits_per_sample} bits · ${esc(chLabel)}</div></div>
+      <div class="fact"><div class="k">${esc(t('ex.codec'))}</div><div class="v">${
+        isMiso
+          ? `MP3, ${esc(a.encoding?.mode ? mp3Label(a.encoding) : t('mp3.avg', { n: a.bitrate_kbps }))}`
+          : `FLAC, ${a.bits_per_sample} bits`
+      }</div></div>
+      <div class="fact"><div class="k">${esc(t('ex.signal'))}</div><div class="v">${(a.sample_rate / 1000).toLocaleString(S.settings.lang)} kHz, ${esc(chLabel)}</div></div>
       <div class="fact"><div class="k">${esc(t('ex.size'))}</div><div class="v num">${fmtBytes(i.sizes.file_bytes)}</div></div>
-      <div class="fact"><div class="k">${esc(t('ex.pcm'))}</div><div class="v num">${fmtBytes(i.sizes.pcm_bytes)}</div></div>
       <div class="fact"><div class="k">${esc(t('ex.ratio'))}</div><div class="v num">${pct(i.sizes.ratio)}</div></div>
       ${i.musicbrainz_disc_id ? `<div class="fact" style="grid-column:1/-1"><div class="k">${esc(t('ex.mbid'))}</div><div class="v mono" style="font-size:11.5px">${esc(i.musicbrainz_disc_id)}</div></div>` : ''}
       <div class="fact" style="grid-column:1/-1"><div class="k">${esc(t('ex.integrity'))}</div><div class="v integrity">
@@ -565,6 +628,7 @@ function renderExplorer(v) {
   $('#b-verify').onclick = () => verifyCurrent();
   $('#b-meta').onclick = () => editDialog();
   $('#b-cd').onclick = () => convertCdDialog(d.path);
+  if ($('#b-miso')) $('#b-miso').onclick = () => convertToMiso(d);
   if ($('#b-report')) $('#b-report').onclick = () => verifyReport(S.verified[d.path]);
   if ($('#show-back'))
     $('#show-back').onclick = () =>
@@ -758,7 +822,7 @@ function verifyReport(r) {
   const segs = (ia.segments || [])
     .map(
       (s) =>
-        `<span class="badge ${s.flac_md5_ok && s.pcm_sha256_ok ? 'ok' : 'bad'}">${s.kind === 'htoa' ? 'HTOA' : s.track}</span>`,
+        `<span class="badge ${(s.mp3_frames_ok ? s.stream_sha256_ok : s.flac_md5_ok && s.pcm_sha256_ok) ? 'ok' : 'bad'}">${s.kind === 'htoa' ? 'HTOA' : s.track}</span>`,
     )
     .join(' ');
   modal({
@@ -768,7 +832,7 @@ function verifyReport(r) {
       ${st(
         !ia.checked ? 'na' : ia.ok ? 'ok' : 'bad',
         `${t('ex.audio')}${t('sep')}${!ia.checked ? t('st.unchecked') : ia.ok ? t('st.yes') : t('st.no')}`,
-        t('ver.audio.d'),
+        t(ia.method === 'mp3_frames_sha256' ? 'ver.audio.mp3' : 'ver.audio.d'),
         ia.errors,
         segs
           ? `<div style="margin-top:8px;display:flex;gap:4px;flex-wrap:wrap"><span class="hint">${esc(t('ver.segments'))} :</span> ${segs}</div>`
@@ -799,8 +863,9 @@ async function extractDialog() {
   if (!d) return;
   const sel = [...S.sel].sort((a, b) => a - b);
   const multi = d.info.meta.disc.total > 1;
+  const isMiso = d.info.format === 'MISO';
   const st = {
-    format: 'flac',
+    format: isMiso ? 'mp3' : 'flac',
     scope: sel.length ? 'sel' : 'all',
     template: S.settings.template || (multi ? 'Disc {disc} - {track:02} - {title}' : '{track:02} - {title}'),
     outDir: S.settings.outDir || dirname(d.path),
@@ -808,14 +873,14 @@ async function extractDialog() {
     overwrite: false,
   };
   const formats = [
-    ['flac', 'xt.flac', 'xt.flac.d'],
-    ['wav', 'xt.wav', 'xt.wav.d'],
+    isMiso ? ['mp3', 'xt.mp3', 'xt.mp3.d'] : ['flac', 'xt.flac', 'xt.flac.d'],
+    ['wav', isMiso ? 'xt.wav.mp3' : 'xt.wav', isMiso ? 'xt.wav.mp3.d' : 'xt.wav.d'],
     ['cover', 'xt.cover', ''],
     ['meta', 'xt.meta', ''],
   ];
   const body = document.createElement('div');
   const draw = () => {
-    const perTrack = st.format === 'flac' || st.format === 'wav';
+    const perTrack = ['flac', 'mp3', 'wav'].includes(st.format);
     body.innerHTML = `
       <div class="section-title">${esc(t('xt.format'))}</div>
       <div class="opt-list">${formats.map(([id, l, dsc]) => `<label class="opt ${st.format === id ? 'on' : ''}"><input type="radio" name="fmt" value="${id}" ${st.format === id ? 'checked' : ''}><div><b>${esc(t(l))}</b>${dsc ? `<span>${esc(t(dsc))}</span>` : ''}</div></label>`).join('')}</div>
@@ -873,7 +938,7 @@ async function extractDialog() {
             template: st.template,
             includeHtoa: st.htoa,
             overwrite: st.overwrite,
-            tracks: st.scope === 'sel' && (st.format === 'flac' || st.format === 'wav') ? sel : [],
+            tracks: st.scope === 'sel' && ['flac', 'mp3', 'wav'].includes(st.format) ? sel : [],
           };
           const r = await runJob(t('xt.title') + ' — ' + basename(d.path), (job) => api.extract(d.path, opts, job));
           if (!r) return;
@@ -1296,13 +1361,31 @@ function stripTrackName(name) {
     .trim();
 }
 
+// MP3 settings offered for MISO images (value stored in the settings as the last choice).
+const MP3_CHOICES = ['320', '256', '192', 'v0'];
+function mp3Settings(v) {
+  return v === 'v0' ? { mode: 'vbr', quality: 0 } : { mode: 'cbr', bitrate: +v || 320 };
+}
+function mp3Label(enc) {
+  return enc.mode === 'vbr' ? t('mp3.vbr', { q: enc.quality ?? 0 }) : t('mp3.cbr', { n: enc.bitrate });
+}
+function mp3Field(value, id = 'cr-mp3') {
+  return `<div class="row" style="align-items:flex-end;gap:18px;flex-wrap:wrap">
+    <label class="field">${esc(t('mp3.quality'))}<select class="input" id="${id}" style="width:220px">${MP3_CHOICES.map((c) => `<option value="${c}" ${value === c ? 'selected' : ''}>${esc(mp3Label(mp3Settings(c)))}${c === '320' ? ' · ' + esc(t('mp3.default')) : ''}</option>`).join('')}</select></label>
+    <span class="hint grow">${esc(t('mp3.quality.d'))}</span></div>`;
+}
+
+let lastFormat = 'fiso'; // a new creation page opens in the format used last
 function renderCreate(v) {
   const C =
     S.create ||
     (S.create = {
+      format: lastFormat, // 'fiso' (lossless FLAC) or 'miso' (MP3)
+      mp3: S.settings.mp3 || '320',
       kind: null,
       files: [],
       cue: null,
+      image: null, // MISO from an existing FISO image: { path, info }
       out: null,
       compression: 8,
       reencode: false,
@@ -1329,19 +1412,35 @@ function renderCreate(v) {
   // finished while the tab was not on screen, or just now: show the result once
   if (C.job) setTimeout(() => S.create === C && C.job && showCreateResult(C));
   const CD = C.cd;
-  v.innerHTML = `<div>
+  const miso = C.format === 'miso';
+  v.innerHTML = `<div class="create ${C.format}">
     <h1 class="page-title">${esc(t('cr.title'))}</h1>
+    <div class="format-switch" role="radiogroup" aria-label="${esc(t('fmt.choose'))}">
+      ${['fiso', 'miso']
+        .map(
+          (
+            f,
+          ) => `<button class="fs-opt ${f} ${C.format === f ? 'on' : ''}" role="radio" aria-checked="${C.format === f}" data-format="${f}">
+          <span class="disc-art small ${f}" aria-hidden="true"></span>
+          <span><b>${f.toUpperCase()}</b><span>${esc(t('fmt.' + f + '.short'))}</span></span></button>`,
+        )
+        .join('')}
+    </div>
     <section class="card step"><div class="step-h"><span class="step-n">1</span><h2>${esc(t('cr.source'))}</h2></div>
-      <div class="tiles">
+      <div class="tiles ${miso ? 'four' : ''}">
         <button class="tile ${C.kind === 'cd' ? 'on' : ''}" id="src-cd">${icon('disc')}<div><b>${esc(t('cr.cd'))}</b><span>${esc(t('cr.cd.d'))}</span></div></button>
-        <button class="tile ${C.kind === 'files' ? 'on' : ''}" id="src-files">${icon('music')}<div><b>${esc(t('cr.files'))}</b><span>${esc(t('cr.files.d'))}</span></div></button>
+        <button class="tile ${C.kind === 'files' ? 'on' : ''}" id="src-files">${icon('music')}<div><b>${esc(t('cr.files'))}</b><span>${esc(t(miso ? 'cr.files.miso' : 'cr.files.d'))}</span></div></button>
         <button class="tile ${C.kind === 'cue' ? 'on' : ''}" id="src-cue">${icon('file')}<div><b>${esc(t('cr.cue'))}</b><span>${esc(t('cr.cue.d'))}</span></div></button>
+        ${miso ? `<button class="tile ${C.kind === 'image' ? 'on' : ''}" id="src-image">${icon('layers')}<div><b>${esc(t('cr.image'))}</b><span>${esc(t('cr.image.d'))}</span></div></button>` : ''}
       </div>
       <div id="src-list"></div>
     </section>
     <section class="card step"><div class="step-h"><span class="step-n">2</span><h2>${esc(t('cr.meta'))}</h2></div><div id="form-host"></div></section>
     <section class="card step"><div class="step-h"><span class="step-n">3</span><h2>${esc(t('cr.output'))}</h2></div>
-      <div class="row" style="align-items:flex-end;gap:18px;flex-wrap:wrap">
+      ${
+        miso
+          ? mp3Field(C.mp3)
+          : `<div class="row" style="align-items:flex-end;gap:18px;flex-wrap:wrap">
         <label class="field">${esc(t('cr.compression'))}<select class="input" id="cr-level" style="width:120px">${[8, 7, 6, 5, 4, 3, 2, 1, 0].map((n) => `<option ${C.compression === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <span class="hint grow">${esc(t('cr.compression.d'))}</span>
       </div>
@@ -1349,12 +1448,14 @@ function renderCreate(v) {
         C.kind === 'cd'
           ? ''
           : `<label class="check" style="margin-top:14px;align-items:flex-start"><input type="checkbox" id="cr-reencode" style="margin-top:3px" ${C.reencode ? 'checked' : ''}><span>${esc(t('cr.reencode'))}<br><span class="hint">${esc(t('cr.reencode.d'))}</span></span></label>`
+      }`
       }
       <div class="output-row" style="margin-top:16px"><span class="path grow">${esc(C.out || t('cr.nooutput'))}</span><button class="btn" id="cr-out">${esc(t('cr.choose'))}</button></div>
-      <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn primary" id="cr-go">${icon('disc')}${esc(C.kind === 'cd' ? t('cd.go') : t('cr.go'))}</button></div>
+      <div class="row" style="justify-content:flex-end;margin-top:18px"><button class="btn primary" id="cr-go">${icon('disc')}${esc(C.kind === 'cd' ? t('cd.go') : t(miso ? 'cr.go.miso' : 'cr.go'))}</button></div>
     </section></div>`;
 
-  const ready = () => (C.kind === 'cd' ? !!CD.info : C.kind === 'files' ? C.files.length > 0 : !!C.cue);
+  const ready = () =>
+    C.kind === 'cd' ? !!CD.info : C.kind === 'files' ? C.files.length > 0 : C.kind === 'image' ? !!C.image : !!C.cue;
   const updateGo = () => {
     $('#cr-go').disabled = !(C.kind && ready() && C.out && form.valid());
   };
@@ -1388,7 +1489,13 @@ function renderCreate(v) {
         .join('')}
         <div class="srcrow"><button class="btn small" id="src-add">${icon('plus')}${esc(t('cr.add'))}</button>
           ${C.files.length ? `<button class="btn small" id="src-clear">${icon('clear')}${esc(t('cr.clear'))}</button>` : ''}
-          <span class="hint grow">${esc(t(C.reencode ? 'cr.reencode.on' : 'cr.passthrough'))}</span></div></div>`;
+          <span class="hint grow">${esc(t(miso ? 'cr.mp3.copied' : C.reencode ? 'cr.reencode.on' : 'cr.passthrough'))}</span></div>
+        ${
+          !miso && C.files.some((f) => /\.mp3$/i.test(f.name))
+            ? `<div class="notice warn">${icon('alert')}<span class="grow">${esc(t('cr.mp3.fiso'))}</span><button class="btn small" id="to-miso">${esc(t('cr.mp3.switch'))}</button></div>`
+            : ''
+        }</div>`;
+      if ($('#to-miso')) $('#to-miso').onclick = () => setFormat('miso');
       $('#src-add').onclick = addFiles;
       if ($('#src-clear'))
         $('#src-clear').onclick = () =>
@@ -1422,6 +1529,12 @@ function renderCreate(v) {
             syncTracks();
           }),
       );
+    } else if (C.kind === 'image') {
+      const im = C.image;
+      el.innerHTML = `<div class="srclist"><div class="srcrow">${icon('layers')}<span class="grow path">${esc(im ? im.path : t('cr.nosource'))}</span>
+        ${im ? `<span class="fmt fiso">FISO</span>` : ''}<button class="btn small" id="src-image2">${esc(t('cr.chooseimage'))}</button></div>
+        ${im ? `<div class="srcrow"><span class="hint grow">${esc(t('cr.image.keep'))}</span></div>` : ''}</div>`;
+      $('#src-image2').onclick = chooseImage;
     } else if (C.kind === 'cue') {
       el.innerHTML = `<div class="srclist"><div class="srcrow">${icon('file')}<span class="grow path">${esc(C.cue ? C.cue.path : t('cr.nosource'))}</span><button class="btn small" id="src-cue2">${esc(t('cr.choosecue'))}</button></div></div>`;
       $('#src-cue2').onclick = chooseCue;
@@ -1569,12 +1682,21 @@ function renderCreate(v) {
   };
   const syncTracks = () => {
     const old = C.form.tracks;
-    if (C.kind === 'files')
+    if (C.kind === 'files') {
+      // the tags of FLAC and MP3 files fill what the form does not say yet
+      const tag = (k) => C.files.map((f) => f.tags?.[k]).find(Boolean) || '';
+      const al = C.form.album;
+      const albumArtist = tag('ALBUMARTIST') || tag('ARTIST');
+      if (!al.title && tag('ALBUM')) al.title = tag('ALBUM');
+      if (!al.artist && albumArtist) al.artist = albumArtist;
+      if (!al.date && tag('DATE')) al.date = tag('DATE');
+      if (!al.genre && tag('GENRE')) al.genre = tag('GENRE');
       C.form.tracks = C.files.map((f, i) => ({
         number: i + 1,
-        title: old[i]?.edited ? old[i].title : stripTrackName(f.name),
-        artist: old[i]?.artist || '',
+        title: old[i]?.edited ? old[i].title : f.tags?.TITLE || stripTrackName(f.name),
+        artist: old[i]?.artist || (f.tags?.ARTIST && f.tags.ARTIST !== al.artist ? f.tags.ARTIST : ''),
       }));
+    }
     render();
   };
   const addFiles = async () => {
@@ -1605,6 +1727,37 @@ function renderCreate(v) {
       errorModal(e.message);
     }
   };
+  const chooseImage = async () => {
+    const ps = await api.dialogs.openFiso();
+    if (!ps.length) return;
+    try {
+      const info = await api.info(ps[0]);
+      if (info.format === 'MISO') return errorModal(t('cr.image.miso'));
+      C.image = { path: ps[0], info };
+      Object.assign(C.form, formStateFromMeta(info.meta, info.covers));
+      render();
+    } catch (e) {
+      errorModal(e.message);
+    }
+  };
+  const setFormat = (f) => {
+    C.format = lastFormat = f;
+    if (f === 'fiso' && C.kind === 'image') C.kind = null;
+    if (C.out) C.out = C.out.replace(/\.(fiso|miso)$/i, '') + '.' + f;
+    render();
+  };
+  $$('[data-format]', v).forEach((b) => (b.onclick = () => setFormat(b.dataset.format)));
+  if ($('#src-image'))
+    $('#src-image').onclick = () => {
+      switchTo('image');
+      if (!C.image) chooseImage();
+      render();
+    };
+  if ($('#cr-mp3'))
+    $('#cr-mp3').onchange = (e) => {
+      C.mp3 = e.target.value;
+      api.settings.set({ mp3: C.mp3 }).then((x) => (S.settings = x));
+    };
   const switchTo = (k) => {
     if (C.kind !== k) {
       C.form.tracks = [];
@@ -1634,7 +1787,7 @@ function renderCreate(v) {
       .filter((x) => (x.type || 'AUDIO').toUpperCase() === 'AUDIO')
       .map((x) => ({ number: x.number, title: x.title, artist: x.artist && x.artist !== p.artist ? x.artist : '' }));
   };
-  $('#cr-level').onchange = (e) => (C.compression = +e.target.value);
+  if ($('#cr-level')) $('#cr-level').onchange = (e) => (C.compression = +e.target.value);
   if ($('#cr-reencode'))
     $('#cr-reencode').onchange = (e) => {
       C.reencode = e.target.checked;
@@ -1645,9 +1798,9 @@ function renderCreate(v) {
     const name =
       [a.artist, a.title || 'Album'].filter(Boolean).join(' - ') +
       (+C.form.disc.total > 1 ? ` - Disc ${C.form.disc.number}` : '');
-    const p = await api.dialogs.saveFiso(name);
+    const p = await api.dialogs.saveImage(name, C.format);
     if (p) {
-      C.out = p.toLowerCase().endsWith('.fiso') ? p : p + '.fiso';
+      C.out = p.replace(/\.(fiso|miso)$/i, '') + '.' + C.format;
       render();
     }
   };
@@ -1684,6 +1837,8 @@ async function doCreate(form) {
   try {
     let r,
       ar = null;
+    const miso = C.format === 'miso';
+    const audio = miso ? { format: 'miso', mp3: mp3Settings(C.mp3) } : { format: 'fiso', compression: C.compression };
     if (C.kind === 'cd') {
       r = await api.cd.rip(
         {
@@ -1692,7 +1847,7 @@ async function doCreate(form) {
           overwrite: true,
           mode: C.cd.mode,
           read_offset: C.cd.offset,
-          compression: C.compression,
+          ...audio,
           meta,
           pictures,
           detect_pregaps: true,
@@ -1700,18 +1855,17 @@ async function doCreate(form) {
         },
         job.id,
       );
-      if (S.settings.accurateRip !== false) ar = await api.ar.check(r.output, job.id).catch(() => null);
+      // AccurateRip compares the exact audio of the disc: only a FISO image keeps it
+      if (!miso && S.settings.accurateRip !== false) ar = await api.ar.check(r.output, job.id).catch(() => null);
     } else {
+      const source =
+        C.kind === 'files'
+          ? { kind: 'files', files: C.files.map((f) => f.path) }
+          : C.kind === 'image'
+            ? { kind: 'fiso', path: C.image.path }
+            : { kind: 'cue', path: C.cue.path };
       r = await api.create(
-        {
-          output: C.out,
-          overwrite: true,
-          compression: C.compression,
-          flac_passthrough: !C.reencode,
-          meta,
-          pictures,
-          source: C.kind === 'files' ? { kind: 'files', files: C.files.map((f) => f.path) } : { kind: 'cue', path: C.cue.path },
-        },
+        { output: C.out, overwrite: true, ...audio, flac_passthrough: !C.reencode, meta, pictures, source },
         job.id,
       );
     }
@@ -1788,13 +1942,13 @@ function showCreateResult(C) {
     body: `<div class="report">
       <div class="big-stats">
         <div><div class="v num">${fmtBytes(r.pcm_bytes)}</div><div class="k">${esc(t('rep.pcm'))}</div></div>
-        <div><div class="v num">${fmtBytes(r.fiso_bytes)}</div><div class="k">${esc(t('rep.fiso'))}</div></div>
+        <div><div class="v num">${fmtBytes(r.image_bytes ?? r.fiso_bytes)}</div><div class="k">${esc(t('rep.size', { f: r.format || 'FISO' }))}</div></div>
         <div><div class="v num">${pct(r.ratio)}</div><div class="k">${esc(t('rep.ratio'))}</div></div>
       </div>
       <div class="integrity">
         <span class="badge ${allOk ? 'ok' : 'bad'}">${icon(allOk ? 'check' : 'alert')}${esc(t('ex.valid'))} · ${esc(t('ex.audio'))}</span>
-        ${r.flac_passthrough_tracks?.length ? `<span class="badge">${esc(t('rep.pass', { n: r.flac_passthrough_tracks.length }))}</span>` : ''}
-        ${r.encoding && !r.encoding.copied_tracks ? `<span class="badge">${esc(t('rep.encoded', { e: r.encoding.encoder, n: r.encoding.compression }))}</span>` : ''}
+        ${r.copied_tracks?.length ? `<span class="badge">${esc(t(r.format === 'MISO' ? 'rep.mp3copied' : 'rep.pass', { n: r.copied_tracks.length }))}</span>` : ''}
+        ${r.encoding && !r.encoding.copied_tracks ? `<span class="badge">${esc(r.format === 'MISO' ? t('rep.mp3encoded', { e: r.encoding.encoder, q: mp3Label(r.encoding) }) : t('rep.encoded', { e: r.encoding.encoder, n: r.encoding.compression }))}</span>` : ''}
       </div>
       ${
         rip
@@ -1845,7 +1999,7 @@ function showCreateResult(C) {
 // they do not say, "to check" when the match is not certain. Up to 4 images are created at the
 // same time (the main process also caps all creations, in every tab, at 4).
 const BATCH_PARALLEL = 4;
-const BATCH_FINAL = ['ok', 'check', 'exists', 'error', 'cancelled'];
+const BATCH_FINAL = ['ok', 'check', 'exists', 'error', 'cancelled', 'skipped'];
 const batchJobs = new Map(); // job id -> batch item
 
 function newBatch() {
@@ -1854,6 +2008,8 @@ function newBatch() {
     items: [],
     scanning: false,
     out: S.settings.outDir || '',
+    format: 'fiso',
+    mp3: S.settings.mp3 || '320',
     compression: 8,
     reencode: false,
     musicbrainz: true,
@@ -1889,7 +2045,13 @@ async function runBatch(B) {
   Object.assign(B, { running: true, cancelled: false, finished: false, seen: S.batch === B });
   const queue = B.items.filter((it) => it.status === 'pending');
   const taken = new Set();
-  const options = { compression: B.compression, reencode: B.reencode, musicbrainz: B.musicbrainz };
+  const options = {
+    format: B.format,
+    mp3: mp3Settings(B.mp3),
+    compression: B.compression,
+    reencode: B.reencode,
+    musicbrainz: B.musicbrainz,
+  };
   const worker = async () => {
     while (!B.cancelled && queue.length) await runBatchItem(B, queue.shift(), options, taken);
   };
@@ -1902,6 +2064,12 @@ async function runBatch(B) {
 }
 
 async function runBatchItem(B, it, options, taken) {
+  // MP3 files only go into a MISO image: a FISO image would claim a lossless copy
+  if (options.format === 'fiso' && it.album.lossy) {
+    Object.assign(it, { status: 'skipped', error: t('ba.lossy') });
+    drawBatch(B);
+    return;
+  }
   it.status = 'preparing';
   drawBatch(B);
   let p;
@@ -1916,7 +2084,7 @@ async function runBatchItem(B, it, options, taken) {
   // two folders describing the same album must not write the same file
   const planned = p.plan.output;
   let out = planned;
-  for (let n = 2; taken.has(out); n++) out = planned.replace(/\.fiso$/i, ` (${n}).fiso`);
+  for (let n = 2; taken.has(out); n++) out = planned.replace(/\.(fiso|miso)$/i, ` (${n}).$1`);
   taken.add(out);
   p.plan.output = it.output = out;
   // an image that already exists is never replaced (a renamed one is checked by the engine)
@@ -1980,7 +2148,8 @@ function renderBatch(v) {
   const pending = count('pending');
   const statusText = (it) =>
     it.status === 'running' ? pct(it.frac) : it.status === 'check' ? t('ba.s.check') : t('ba.s.' + it.status);
-  const statusIcon = { ok: 'check', check: 'alert', error: 'alert', exists: 'info', cancelled: 'x' };
+  const statusIcon = { ok: 'check', check: 'alert', error: 'alert', exists: 'info', cancelled: 'x', skipped: 'info' };
+  const miso = B.format === 'miso';
   const rows = B.items
     .map((it, i) => {
       const a = it.album;
@@ -1988,7 +2157,7 @@ function renderBatch(v) {
       const disc = a.disc.total > 1 ? ` · ${t('ex.disc', { n: a.disc.number, t: a.disc.total })}` : '';
       return `<tr class="ba-${it.status}">
         <td class="num hint">${i + 1}</td>
-        <td><b>${esc(name)}</b><span class="hint">${esc(disc)} · ${esc(t('ba.tracks', { n: a.tracks.length }))}${a.front ? '' : ' · ' + esc(t('ba.nocover'))}</span>
+        <td><b>${esc(name)}</b>${a.lossy ? ' <span class="fmt mp3">MP3</span>' : ''}<span class="hint">${esc(disc)} · ${esc(t('ba.tracks', { n: a.tracks.length }))}${a.front ? '' : ' · ' + esc(t('ba.nocover'))}</span>
           ${it.reasons.length ? `<div class="ba-why">${it.reasons.map((r) => esc(t('ba.r.' + r))).join(' · ')}</div>` : ''}
           ${it.error ? `<div class="error-text">${esc(it.error)}</div>` : ''}
           <div class="path">${esc(it.output || a.dir)}</div></td>
@@ -2003,7 +2172,8 @@ function renderBatch(v) {
         ${count('check') ? `<span class="badge warn">${icon('alert')}${esc(t('ba.sum.check', { n: count('check') }))}</span>` : ''}
         ${count('exists') ? `<span class="badge">${esc(t('ba.sum.exists', { n: count('exists') }))}</span>` : ''}
         ${count('error') ? `<span class="badge bad">${icon('alert')}${esc(t('ba.sum.error', { n: count('error') }))}</span>` : ''}
-        ${count('cancelled') ? `<span class="badge">${esc(t('ba.sum.cancelled', { n: count('cancelled') }))}</span>` : ''}</div>`
+        ${count('cancelled') ? `<span class="badge">${esc(t('ba.sum.cancelled', { n: count('cancelled') }))}</span>` : ''}
+        ${count('skipped') ? `<span class="badge">${esc(t('ba.sum.skipped', { n: count('skipped') }))}</span>` : ''}</div>`
     : B.running
       ? `<div class="job-phase"><span>${esc(t('ba.progress', { d: count(BATCH_FINAL), n: B.items.length, r: count(['running', 'preparing']) }))}</span><span class="num">${pct(batchProgress(B))}</span></div><div class="progress" style="margin-bottom:14px"><div style="width:${(batchProgress(B) * 100).toFixed(1)}%"></div></div>`
       : '';
@@ -2018,12 +2188,18 @@ function renderBatch(v) {
       </div>
     </section>
     <section class="card step"><div class="step-h"><span class="step-n">2</span><h2>${esc(t('ba.options'))}</h2></div>
+      <div class="seg fmt-seg" id="ba-format" style="margin-bottom:14px">${['fiso', 'miso'].map((f) => `<button data-v="${f}" class="${f} ${B.format === f ? 'on' : ''}" ${locked ? 'disabled' : ''}>${t('ba.as', { f: f.toUpperCase() })}</button>`).join('')}</div>
+      <p class="hint" style="margin:-6px 0 14px">${esc(t(miso ? 'ba.miso.d' : 'ba.fiso.d'))}</p>
       <label class="check"><input type="checkbox" id="ba-mb" ${B.musicbrainz ? 'checked' : ''} ${locked ? 'disabled' : ''}><span>${esc(t('ba.mb'))}<br><span class="hint">${esc(t('ba.mb.d'))}</span></span></label>
-      <label class="check" style="margin-top:10px"><input type="checkbox" id="ba-reenc" ${B.reencode ? 'checked' : ''} ${locked ? 'disabled' : ''}><span>${esc(t('cr.reencode'))}<br><span class="hint">${esc(t('cr.reencode.d'))}</span></span></label>
+      ${
+        miso
+          ? `<div style="margin-top:14px">${mp3Field(B.mp3, 'ba-mp3')}</div>`
+          : `<label class="check" style="margin-top:10px"><input type="checkbox" id="ba-reenc" ${B.reencode ? 'checked' : ''} ${locked ? 'disabled' : ''}><span>${esc(t('cr.reencode'))}<br><span class="hint">${esc(t('cr.reencode.d'))}</span></span></label>
       <div class="row" style="align-items:flex-end;gap:18px;flex-wrap:wrap;margin-top:14px">
         <label class="field">${esc(t('cr.compression'))}<select class="input" id="ba-level" style="width:120px" ${locked ? 'disabled' : ''}>${[8, 7, 6, 5, 4, 3, 2, 1, 0].map((n) => `<option ${B.compression === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        <span class="hint grow">${esc(t('ba.names'))}</span>
-      </div>
+      </div>`
+      }
+      <p class="hint" style="margin:12px 0 0">${esc(t('ba.names'))}</p>
       <div class="output-row" style="margin-top:16px"><span class="path grow">${esc(B.out || t('ba.noout'))}</span><button class="btn" id="ba-out" ${locked ? 'disabled' : ''}>${esc(t('cr.choose'))}</button></div>
     </section>
     <section class="card step"><div class="step-h"><span class="step-n">3</span><h2>${esc(t('ba.albums'))}</h2></div>
@@ -2043,6 +2219,18 @@ function renderBatch(v) {
   on('#ba-mb', 'onchange', (e) => (B.musicbrainz = e.target.checked));
   on('#ba-reenc', 'onchange', (e) => (B.reencode = e.target.checked));
   on('#ba-level', 'onchange', (e) => (B.compression = +e.target.value));
+  on('#ba-mp3', 'onchange', (e) => (B.mp3 = e.target.value));
+  if (locked && $('#ba-mp3', v)) $('#ba-mp3', v).disabled = true;
+  $$('#ba-format [data-v]', v).forEach(
+    (b) =>
+      (b.onclick = () => {
+        B.format = b.dataset.v;
+        // albums skipped as MP3 in FISO mode can be made again in MISO mode
+        for (const it of B.items) if (it.status === 'skipped') Object.assign(it, { status: 'pending', error: '' });
+        B.finished = false;
+        renderBatch(v);
+      }),
+  );
   on('#ba-out', 'onclick', async () => {
     const d = await api.dialogs.chooseDir(B.out);
     if (d) {
@@ -2107,6 +2295,7 @@ async function convertCdDialog(path) {
       <ul class="hint" style="margin:8px 0 0 18px;padding:0">
         ${info.cdda ? `<li>${esc(t('cv.asis'))}</li>` : `<li>${esc(t('cv.align'))}</li>`}
         ${isCdFmt ? '' : `<li>${esc(t('cv.conv', { f }))}</li>`}
+        ${info.format === 'MISO' ? `<li>${esc(t('cv.miso'))}</li>` : ''}
         <li>${esc(t('cv.keep'))}</li></ul>
       ${isCdFmt ? '' : `<label class="check" style="margin-top:12px"><input type="checkbox" id="cv-ok">${esc(t('cv.consent'))}</label>`}
       <div class="section-title" style="margin-top:16px">${esc(t('cv.dest'))}</div>
@@ -2209,6 +2398,7 @@ async function convertCdDialog(path) {
 async function arCurrent() {
   const d = doc();
   if (!d) return;
+  if (d.info.format === 'MISO') return errorModal(t('ar.miso'));
   if (!d.info.cdda) {
     errorModal(t('ar.notrip'));
     return;
@@ -2241,7 +2431,7 @@ async function ejectDefault() {
 function renderSettings(v) {
   const st = S.settings;
   v.innerHTML = `<div class="settings">${closableTitle(t('set.title'))}<div class="card" style="padding:4px 22px">
-    <div class="set-row"><span class="k">${esc(t('set.version'))}</span><span><b>FISO Explorer ${esc(S.appInfo?.version || '')}</b>${S.appInfo?.engineVersion ? `<span class="hint"> · ${esc(t('set.engine.v', { v: S.appInfo.engineVersion }))}</span>` : ''}</span></div>
+    <div class="set-row"><span class="k">${esc(t('set.version'))}</span><span><b>FISO &amp; MISO Explorer ${esc(S.appInfo?.version || '')}</b>${S.appInfo?.engineVersion ? `<span class="hint"> · ${esc(t('set.engine.v', { v: S.appInfo.engineVersion }))}</span>` : ''}</span></div>
     <div class="set-row"><span class="k">${esc(t('set.lang'))}</span><select class="input" id="s-lang" style="max-width:260px">${LANGS.map(([c, n]) => `<option value="${c}" ${st.lang === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
     <div class="set-row"><span class="k">${esc(t('set.theme'))}</span><div class="seg" id="s-theme">${['system', 'light', 'dark'].map((x) => `<button data-v="${x}" class="${st.theme === x ? 'on' : ''}">${esc(t('set.' + x))}</button>`).join('')}</div></div>
     <div class="set-row"><span class="k">${esc(t('set.outdir'))}</span><div class="output-row"><span class="path grow">${esc(st.outDir || t('set.default'))}</span><button class="btn small" id="s-out">${esc(t('set.choose'))}</button></div></div>
@@ -2315,8 +2505,8 @@ function aboutDialog() {
   modal({
     title: t('about.title'),
     body: `<div style="display:flex;gap:16px;align-items:center"><img src="brand-icon.png" alt="" width="56" height="56">
-      <div><h2>FISO Explorer ${esc(i.version || '')}</h2><p class="hint" style="margin:4px 0 0">${esc(t('about.ref'))}</p></div></div>
-      <p class="hint" style="margin-top:16px">© 2026 Anthony Gentil — Retro-Spare · Apache-2.0<br>libFLAC © Xiph.Org Foundation (BSD-3-Clause) · Electron (MIT)<br>${esc(t('about.data'))}</p>`,
+      <div><h2>FISO &amp; MISO Explorer ${esc(i.version || '')}</h2><p class="hint" style="margin:4px 0 0">${esc(t('about.ref'))}</p></div></div>
+      <p class="hint" style="margin-top:16px">© 2026 Rillettes Studio, Apache-2.0<br>libFLAC © Xiph.Org Foundation (BSD-3-Clause), LAME (LGPL-2.0), minimp3 (CC0), Electron (MIT), Instrument Sans (SIL OFL 1.1)<br>${esc(t('about.data'))}</p>`,
     foot: [{ label: t('ok'), primary: true }],
   });
 }
@@ -2340,7 +2530,7 @@ window.addEventListener('drop', async (e) => {
   dragDepth = 0;
   $('#dropzone').hidden = true;
   const paths = [...e.dataTransfer.files].map((f) => api.pathOf(f)).filter(Boolean);
-  const fisos = paths.filter((p) => /\.fiso$/i.test(p));
+  const fisos = paths.filter((p) => /\.(fiso|miso)$/i.test(p));
   const audioFiles = paths.filter((p) => /\.(flac|wav)$/i.test(p));
   if (S.view === 'batch' && S.batch && !S.batch.running && !fisos.length && paths.length) {
     addBatchFolders(S.batch, paths);
@@ -2383,6 +2573,7 @@ api.on('menu', (a) => {
     help: () => go('help'),
     about: aboutDialog,
     tocd: () => convertCdDialog(doc()?.path),
+    tomiso: () => (doc() ? convertToMiso() : startNew('miso', 'image')),
     accuraterip: arCurrent,
     eject: ejectDefault,
     rip: () => {

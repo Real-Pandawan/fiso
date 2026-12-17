@@ -335,4 +335,4 @@ Les gestionnaires de fichiers et générateurs de vignettes DEVRAIENT afficher l
 
 ## 13. Historique
 
-* 1.0 (projet) — version initiale ; contenu de `CDTX` (§7.1), correspondance pour la gravure (§9.1), recommandation d'icône (§12).
+* 1.0 (projet) — version initiale ; contenu de `CDTX` (§7.1), correspondance pour la gravure (§9.1), recommandation d’icône (§12) ; `provenance.encoding` (§6) ; renvoi vers le format MISO (§1).

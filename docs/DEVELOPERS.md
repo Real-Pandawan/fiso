@@ -1,6 +1,8 @@
 # Using libfiso
 
-`libfiso` implements FISO v1.0 behind a stable C API declared in [`libfiso/include/fiso/fiso.h`](../libfiso/include/fiso/fiso.h). It has no GUI dependency; its only third-party dependency is libFLAC.
+`libfiso` implements FISO v1.0 and MISO v1.0 behind a stable C API declared in [`libfiso/include/fiso/fiso.h`](../libfiso/include/fiso/fiso.h). It has no GUI dependency. It links libFLAC and includes minimp3 (MP3 decoding); the LAME MP3 encoder is loaded at run time, only to create MISO images (`FISO_E_MP3` when it is missing).
+
+Every function works on both formats: `fiso_open` recognises the file, `fiso_info_json` reports `"format": "FISO"` or `"MISO"`, and `fiso_read_pcm_s32` returns gap-less PCM from either.
 
 ## Conventions
 
@@ -9,7 +11,7 @@
 * A `fiso_image *` handle must not be used from two threads at once. Different handles are independent.
 * Long operations accept a progress callback; returning non-zero cancels the operation and leaves no partial output file.
 
-## Reading PCM (e.g. adding FISO support to a media player)
+## Reading PCM (e.g. adding FISO and MISO support to a media player)
 
 ```c
 #include <fiso/fiso.h>
@@ -50,10 +52,18 @@ Track boundaries, indexes and pre-gaps are in `fiso_info_json()` (`tracks[].star
 }
 ```
 
+For a MISO image, replace the FLAC settings with the MP3 settings (an `.miso` output name alone does not choose the format: set `"format"`):
+
+```json
+{ "output": "Album.miso", "format": "miso", "mp3": { "mode": "cbr", "bitrate": 320 }, "source": { "kind": "fiso", "path": "Album.fiso" } }
+```
+
+`mp3` is `{"mode":"cbr","bitrate":128|160|192|224|256|320}` or `{"mode":"vbr","quality":0…9}` (default: 320 kbps CBR). MP3 sources are stored without re-encoding; other audio is encoded with LAME. Sources above 48 kHz are resampled to 48 or 44.1 kHz (warning `[resampled]`). MP3 sources and MISO images are refused when `format` is `fiso` (`[lossy_source]`): a FISO image is lossless.
+
 Source kinds:
 
-* `{"kind":"files","files":["01.flac","02.wav"]}` — one track per file, same audio format for all files (never converted silently).
-* `{"kind":"fiso","path":"album.fiso"}` — derive a new image from an existing one (metadata and artwork are kept unless the plan replaces them; `provenance.derived_from` is set and a verified-rip state is reset). Used for the CD version of an image (below).
+* `{"kind":"files","files":["01.flac","02.wav"]}` — one track per file, same audio format for all files (never converted silently). MP3 files are accepted for a MISO image.
+* `{"kind":"fiso","path":"album.fiso"}` — derive a new image from an existing one (FISO to FISO, or FISO to MISO) (metadata and artwork are kept unless the plan replaces them; `provenance.derived_from` is set and a verified-rip state is reset). Used for the CD version of an image (below).
 * `{"kind":"cue","path":"album.cue"}` — `BINARY`, `MOTOROLA`, `WAVE` (WAV or FLAC content), several `FILE` entries, `INDEX`, `PREGAP`, `POSTGAP`, `ISRC`, `FLAGS`, `CATALOG`, `TITLE`/`PERFORMER`, `REM GENRE/DATE/DISCNUMBER/TOTALDISCS`. Data tracks are refused.
 * `{"kind":"raw","path":"disc.bin","tracks":[{"number":1,"isrc":"…","flags":0,"indexes":[[0,0],[1,58800]]}],"toc":[…],"start_lba":0,"physical":true}` — raw little-endian CD-DA with an explicit layout in samples; this is the entry point for disc rippers.
 
@@ -73,7 +83,9 @@ Changes are reported in `warnings` (`[aligned]`, `[end_padding]`, `[converted]`)
 
 `flac_passthrough` (default `true`) stores the frames of FLAC sources as they are when possible. Set it to `false` to decode them and encode every track again with the same encoder and settings (`compression`), whatever their origin; the audio is unchanged, only the compressed data is. The image records how its frames were produced in `provenance.encoding` (`encoder`, `compression`, and `copied_tracks` for the tracks whose frames were kept from the sources).
 
-The returned report contains `pcm_bytes`, `fiso_bytes`, `ratio`, `cdda`, `flac_passthrough_tracks`, `encoding`, `warnings` and the full `verify` report.
+The returned report contains `format`, `pcm_bytes`, `image_bytes` (`fiso_bytes` is kept for FISO), `ratio`, `cdda`, `copied_tracks` (`flac_passthrough_tracks` for FISO), `encoding`, `warnings` and the full `verify` report. For a MISO image, `encoding` holds `encoder` (`LAME 3.100`), `mode`, `bitrate` or `quality`, and `copied_tracks`.
+
+Extraction formats: `flac` (FISO), `mp3` (MISO: the stored MP3 data with ID3v2.4 tags and the front cover, without re-encoding), `wav`, `cover`, `meta`, `bin-cue`.
 
 ## Editing, extraction, grouping
 
@@ -101,12 +113,13 @@ Engine error messages start with a stable identifier in brackets, e.g. `[no_medi
 | 0 | success |
 | 1 | invalid arguments / usage |
 | 2 | I/O error |
-| 3 | invalid FISO file or invalid input |
+| 3 | invalid FISO/MISO file or invalid input |
 | 4 | integrity failure (hash or decode mismatch) |
 | 5 | unsupported (valid but not handled, e.g. data track, future major version) |
 | 6 | output exists and `--overwrite` was not given |
 | 7 | cancelled (SIGINT/SIGTERM) — no partial file is left |
 | 8 | FLAC codec error |
 | 9 | internal error |
+| 10 | MP3 codec error (for example LAME not found) |
 
 With `--progress-json`, progress and errors are written to stderr as one JSON object per line: `{"progress":{"phase":"encode","done":…,"total":…}}`, `{"error":{"code":…,"status":"…","message":"…"}}`.

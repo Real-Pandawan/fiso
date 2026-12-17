@@ -1,18 +1,32 @@
-# FISO — Flac ISO
+# FISO & MISO — open audio CD images
 
-**FISO** is an open, royalty-free disc image format for audio CDs. One `.fiso` file holds a whole disc: the audio compressed with lossless **FLAC**, the exact disc structure (tracks, indexes, pre-gaps, hidden track one audio, ISRC, MCN, TOC), metadata including multi-disc albums, artwork, and SHA-256 integrity data.
+**FISO** (Flac ISO) and **MISO** (MP3 ISO) are open, royalty-free disc image formats for audio CDs. One file holds a whole disc: the audio, the exact disc structure (tracks, indexes, pre-gaps, hidden track one audio, ISRC, MCN, TOC), metadata including multi-disc albums, artwork, and SHA-256 integrity data.
 
-**FISO Explorer** is the desktop application to create, open, play, verify and convert FISO images.
+| | **FISO** `.fiso` | **MISO** `.miso` |
+|---|---|---|
+| Audio | FLAC, lossless | MP3 (LAME), lossy |
+| What it is for | The archive: bit-exact copy of the disc | The everyday copy: the same disc at a fraction of the size |
+| Typical size of an album | 250 to 450 MB | 100 to 170 MB at 320 kbps |
+| Made from | CD, FLAC/WAV files, BIN/CUE | CD, MP3/FLAC/WAV files, BIN/CUE, a FISO image |
+| Gap-less playback | ✓ sample-exact | ✓ encoder delay and padding recorded |
+| Disc structure, metadata, artwork | ✓ | ✓ |
+| Verified rip (AccurateRip) | ✓ | — (MP3 is not the exact audio of the CD) |
 
-<p align="center"><a href="../../releases/latest"><b>Download FISO Explorer</b></a> · <a href="spec/FISO_FORMAT_v1.0.md">Read the specification</a> · <a href="#players-with-fiso-support">Players with FISO support</a> · <a href="docs/PRESENTATION_FR.md">Présentation en français</a></p>
+Both formats share the same container: a reader for one is almost a reader for the other.
 
-## Why FISO?
+**FISO & MISO Explorer** is the desktop application to create, open, play, verify and convert FISO and MISO images.
 
-* **Lossless and exact.** Decoding a FISO image gives back the original audio bit for bit, with the original track boundaries, pre-gaps and indexes — not just a folder of tracks.
+<p align="center"><a href="../../releases/latest"><b>Download FISO &amp; MISO Explorer</b></a> · <a href="spec/FISO_FORMAT_v1.0.md">FISO specification</a> · <a href="spec/MISO_FORMAT_v1.0.md">MISO specification</a> · <a href="#players-with-fiso-support">Players with FISO support</a> · <a href="docs/PRESENTATION_FR.md">Présentation en français</a></p>
+
+## Why FISO and MISO?
+
 * **One disc, one file.** Audio, structure, metadata and covers travel together. A box set is a group of images sharing an album identifier.
-* **Gap-less by design.** The disc timeline is stored continuously, so playback and track export never add or lose a single sample between tracks.
-* **Verifiable.** Three separate integrity states: *valid file* (structure), *intact audio* (decoded audio matches the stored checksums), *verified rip* (matched against an external reference such as AccurateRip).
-* **Open.** The specification is public domain (CC0) and the reference code is Apache-2.0: any program may read and write FISO files.
+* **Lossless and exact (FISO).** Decoding a FISO image gives back the original audio bit for bit, with the original track boundaries, pre-gaps and indexes — not just a folder of tracks.
+* **Compact, without compromise on structure (MISO).** A MISO image keeps everything a FISO image keeps except the lossless audio: the disc layout, pre-gaps, indexes, ISRC, metadata and artwork are the same.
+* **Gap-less by design.** The disc timeline is stored continuously, so playback and track export never add or lose a single sample between tracks — in MISO too, thanks to the recorded encoder delay and padding.
+* **Honest conversions.** MP3 files are copied into a MISO image without re-encoding. A FISO image converts to MISO in one click; the reverse is refused, because MP3 audio cannot become lossless again. MP3 files are never accepted into a FISO image.
+* **Verifiable.** Three separate integrity states: *valid file* (structure), *intact audio* (the stored audio matches its checksums), *verified rip* (FISO, matched against an external reference such as AccurateRip).
+* **Open.** The specifications are public domain (CC0) and the reference code is Apache-2.0: any program may read and write FISO and MISO files.
 
 ## Download
 
@@ -20,47 +34,51 @@ Installers are attached to each [release](../../releases/latest):
 
 | System | File | Notes |
 |---|---|---|
-| macOS 12 or later, Apple Silicon (M1 and later) | `FISO-Explorer-<version>-mac-arm64.dmg` | |
-| macOS 12 or later, Intel | `FISO-Explorer-<version>-mac-x64.dmg` | |
-| Windows 10/11, 64-bit | `FISO-Explorer-<version>-win-x64.exe` | installer |
-| Linux, 64-bit (x86_64) | `FISO-Explorer-<version>-linux-x86_64.AppImage` | no installation needed |
+| macOS 12 or later, Apple Silicon (M1 and later) | `FISO-MISO-Explorer-<version>-mac-arm64.dmg` | |
+| macOS 12 or later, Intel | `FISO-MISO-Explorer-<version>-mac-x64.dmg` | |
+| Windows 10/11, 64-bit | `FISO-MISO-Explorer-<version>-win-x64.exe` | installer |
+| Linux, 64-bit (x86_64) | `FISO-MISO-Explorer-<version>-linux-x86_64.AppImage` | no installation needed |
 
 The source code of each version is available on the same page (*Source code* zip or tar.gz).
 
 ### Installing
 
-**macOS** — Open the `.dmg` and drag *FISO Explorer* to *Applications*. The app is not notarized by Apple, so the first launch is blocked: open *System Settings › Privacy & Security*, scroll down and click **Open Anyway** next to the message about FISO Explorer, then confirm. This is needed only once.
+**macOS** — Open the `.dmg` and drag *FISO & MISO Explorer* to *Applications*. The app is not notarized by Apple, so the first launch is blocked: open *System Settings › Privacy & Security*, scroll down and click **Open Anyway** next to the message about FISO & MISO Explorer, then confirm. This is needed only once.
 
 **Windows** — Run the installer. If Microsoft Defender SmartScreen shows *Windows protected your PC*, click **More info**, then **Run anyway** (the installer is not code-signed).
 
 **Linux** — Make the AppImage executable and run it:
 
 ```sh
-chmod +x FISO-Explorer-*-linux-x86_64.AppImage
-./FISO-Explorer-*-linux-x86_64.AppImage
+chmod +x FISO-MISO-Explorer-*-linux-x86_64.AppImage
+./FISO-MISO-Explorer-*-linux-x86_64.AppImage
 ```
 
 On Ubuntu 22.04 and later, AppImages need FUSE 2: `sudo apt install libfuse2` (Ubuntu 24.04: `sudo apt install libfuse2t64`).
+
+Coming from FISO Explorer 1.x? Install version 2.0: it keeps your settings, and you can then remove FISO Explorer.
 
 ## Features
 
 | Feature | macOS | Windows | Linux |
 |---|:-:|:-:|:-:|
-| Create images from FLAC/WAV files or BIN/CUE (FLAC files are stored without re-encoding when possible, or re-encoded on request with the same settings for every track) | ✓ | ✓ | ✓ |
-| Batch creation: add folders of albums, images are created automatically from the tags and artwork of the files, completed with MusicBrainz | ✓ | ✓ | ✓ |
+| Create FISO images from FLAC/WAV files or BIN/CUE (FLAC files are stored without re-encoding when possible, or re-encoded on request with the same settings for every track) | ✓ | ✓ | ✓ |
+| Create MISO images from MP3 files (stored without re-encoding), FLAC/WAV files or BIN/CUE; MP3 encoding at 320, 256 or 192 kbps CBR or V0 VBR | ✓ | ✓ | ✓ |
+| Convert a FISO image to a MISO image (titles, artwork, ISRC, indexes and disc identifiers carried over) | ✓ | ✓ | ✓ |
+| Batch creation: add folders of albums, FISO or MISO images are created automatically from the tags and artwork of the files, completed with MusicBrainz | ✓ | ✓ | ✓ |
 | Tabs: several creations and images side by side, up to 4 creations at the same time | ✓ | ✓ | ✓ |
-| Rip audio CDs: secure mode, C2 error pointers, read offset, pre-gaps, hidden track, ISRC, MCN, CD-Text | ✓ | ✓ | ✓ |
-| AccurateRip verification | ✓ | ✓ | ✓ |
+| Rip audio CDs to FISO or MISO: secure mode, C2 error pointers, read offset, pre-gaps, hidden track, ISRC, MCN, CD-Text | ✓ | ✓ | ✓ |
+| AccurateRip verification (FISO) | ✓ | ✓ | ✓ |
 | MusicBrainz metadata and Cover Art Archive artwork | ✓ | ✓ | ✓ |
 | Gap-less playback, integrity check, metadata editing (audio is never touched) | ✓ | ✓ | ✓ |
-| Export FLAC or WAV tracks, artwork, metadata (JSON) | ✓ | ✓ | ✓ |
+| Export FLAC (FISO), MP3 with ID3 tags and cover (MISO) or WAV tracks, artwork, metadata (JSON) | ✓ | ✓ | ✓ |
 | Convert to a burnable audio CD image (BIN/CUE for any burning software) | ✓ | ✓ | ✓ |
 | Front cover shown as the file icon | ✓ (Finder) | — | optional thumbnailer |
 | Interface languages: English, French, Spanish, German, Portuguese, Italian, Dutch, Japanese | ✓ | ✓ | ✓ |
 
 On Linux, reading a CD requires your user to be a member of the group that owns the drive, usually `cdrom` (Debian, Ubuntu) or `optical` (Arch, Fedora): run `sudo usermod -aG cdrom $USER`, then log out and back in. On Windows, no administrator rights are needed.
 
-FISO images are archives: they keep the audio exactly as created, including high-resolution audio. To burn a CD, use **Convert to a burnable audio CD image**, then open the `.cue` file with your usual burning software and burn in Disc-at-Once (DAO) mode.
+FISO images are archives: they keep the audio exactly as created, including high-resolution audio. To burn a CD, use **Convert to a burnable audio CD image**, then open the `.cue` file with your usual burning software and burn in Disc-at-Once (DAO) mode. A CD burned from a MISO image contains the decoded MP3 audio.
 
 ## Players with FISO support
 
@@ -74,27 +92,37 @@ Developers who want to add FISO support to another player can start from the [sp
 
 ## Command-line tool
 
-The `fiso` tool does everything the application does (the application is built on top of it):
+The `fiso` tool does everything the application does (the application is built on top of it). The extension of the output file chooses the format:
 
 ```sh
+# FISO (lossless)
 fiso create "Album.fiso" --from-files *.flac --album "Album" --artist "Artist" --front cover.jpg
 fiso create "Album - Disc 1.fiso" --from-cue album.cue --disc 1 --disc-total 2
 fiso create "Album.fiso" --from-files *.flac --album "Album" --reencode   # same FLAC encoding for every track
-fiso info   "Album.fiso"
-fiso verify "Album.fiso"
-fiso extract "Album.fiso" --format flac --out tracks/
-fiso extract "Album.fiso" --format bin-cue --out cd/            # audio CD image for burning software
-fiso meta set "Album.fiso" --title "3=New title" --genre Jazz
-fiso group *.fiso                                               # multi-disc albums
 fiso rip "Album.fiso" --offset 6                                # secure rip from the CD drive
 fiso accuraterip "Album.fiso"
+
+# MISO (MP3)
+fiso create "Album.miso" --from-files *.mp3 --album "Album"      # MP3 files stored without re-encoding
+fiso create "Album.miso" --from-files *.flac --mp3 v0            # encoded with LAME, V0 VBR
+fiso convert "Album.fiso" "Album.miso" --mp3 256                 # FISO to MISO
+fiso rip "Album.miso"                                           # rip a CD straight to MP3
+
+# both formats
+fiso info   "Album.miso"
+fiso verify "Album.miso"
+fiso extract "Album.fiso" --format flac --out tracks/
+fiso extract "Album.miso" --format mp3 --out tracks/            # MP3 files with ID3 tags and cover
+fiso extract "Album.fiso" --format bin-cue --out cd/            # audio CD image for burning software
+fiso meta set "Album.fiso" --title "3=New title" --genre Jazz
+fiso group *.fiso *.miso                                        # multi-disc albums
 ```
 
 Run `fiso --help` for every command and option.
 
 ## Building from source
 
-Requirements: CMake 3.20 or later, a C++20 compiler (Xcode 14+, GCC 11+ or Visual Studio 2022), Node.js 20 or later and git. libFLAC 1.4.3 is downloaded and linked statically during the first build.
+Requirements: CMake 3.20 or later, a C++20 compiler (Xcode 14+, GCC 11+ or Visual Studio 2022), Node.js 20 or later and git. libFLAC 1.4.3 is downloaded and linked statically during the first build; LAME 3.100 is downloaded and built as a separate shared library (`build/bin/`), which the tool loads when it encodes MP3.
 
 ```sh
 # engine, command-line tool and tests
@@ -112,17 +140,17 @@ Installers: `./packaging/macos/build-mac.sh x64|arm64` (on a Mac), `packaging\wi
 
 | Folder | Contents |
 |---|---|
-| [`spec/`](spec/) | FISO v1.0 specification ([English](spec/FISO_FORMAT_v1.0.md), [French](spec/FISO_FORMAT_v1.0_FR.md)) and JSON schema of the metadata |
+| [`spec/`](spec/) | FISO v1.0 specification ([English](spec/FISO_FORMAT_v1.0.md), [French](spec/FISO_FORMAT_v1.0_FR.md)), MISO v1.0 specification ([English](spec/MISO_FORMAT_v1.0.md), [French](spec/MISO_FORMAT_v1.0_FR.md)) and JSON schema of the metadata |
 | [`libfiso/`](libfiso/) | Reference library (C++20) with a stable C API: [`fiso.h`](libfiso/include/fiso/fiso.h) |
 | [`fiso-cli/`](fiso-cli/) | The `fiso` command-line tool, built only on the public C API |
-| [`fiso-explorer/`](fiso-explorer/) | The desktop application (Electron) and the macOS Quick Look extension |
+| [`fiso-explorer/`](fiso-explorer/) | FISO & MISO Explorer, the desktop application (Electron), and the macOS Quick Look extension |
 | [`tests/`](tests/) | Conformance tests, including a simulated CD drive |
 | [`test-files/`](test-files/) | Freely redistributable sample images (synthetic audio) |
 | [`packaging/`](packaging/) | Build scripts for the installers |
 
 ## Project status
 
-Version 1.2.0 is the current release. The format, the library and the application are covered by automated tests on macOS, Windows and Linux. CD ripping and the Finder icons have been tested with a simulated drive and are awaiting confirmation on real hardware; please [open an issue](../../issues) if something does not work with your drive.
+Version 2.0.0 is the current release; it adds the MISO format. The format, the library and the application are covered by automated tests on macOS, Windows and Linux. CD ripping and the Finder icons have been tested with a simulated drive and are awaiting confirmation on real hardware; please [open an issue](../../issues) if something does not work with your drive.
 
 ## Contributing
 
@@ -131,8 +159,9 @@ Bug reports and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING
 ## License
 
 * Code: [Apache License 2.0](LICENSE).
-* Specification and schema: [CC0 1.0](spec/LICENSE) — implement FISO in free or commercial software, without royalties.
-* Third-party components: libFLAC (BSD-3-Clause, Xiph.Org Foundation), Electron (MIT), nlohmann/json (MIT).
-* MusicBrainz data is CC0; artwork from the Cover Art Archive remains subject to its owners' rights. AccurateRip is a service of Illustrate; FISO Explorer only reads its public database and the check can be turned off in Settings.
+* Specifications and schema: [CC0 1.0](spec/LICENSE) — implement FISO and MISO in free or commercial software, without royalties.
+* Third-party components: libFLAC (BSD-3-Clause, Xiph.Org Foundation), LAME (LGPL-2.0-or-later, shipped as a separate library that you can replace), minimp3 (CC0), Electron (MIT), nlohmann/json (MIT), Instrument Sans (SIL OFL 1.1). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+* MP3 patents have expired; MP3 encoding and decoding are free to use.
+* MusicBrainz data is CC0; artwork from the Cover Art Archive remains subject to its owners' rights. AccurateRip is a service of Illustrate; FISO & MISO Explorer only reads its public database and the check can be turned off in Settings.
 
-© 2026 Anthony Gentil — [Retro-Spare](https://dev.retro-spare.fr)
+© 2026 [Rillettes Studio](https://rillettes-studio.fr)

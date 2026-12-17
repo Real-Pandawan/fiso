@@ -1,6 +1,6 @@
 # Builds the four installers and attaches them to a GitHub release.
 # Runs when a release is published. It can also be started by hand from the Actions tab: with a
-# tag (for example v1.2.0) it rebuilds that version and attaches the installers to its existing
+# tag (for example v2.0.0) it rebuilds that version and attaches the installers to its existing
 # release; without one the installers are only kept as workflow artifacts.
 name: Release
 
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release to attach the installers to (for example v1.2.0); empty to only build
+        description: Existing release to attach the installers to (for example v2.0.0); empty to only build
         required: false
         default: ''
 

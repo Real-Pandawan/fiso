@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://dev.retro-spare.fr/fiso/schemas/fiso-meta-1.schema.json",
+  "$id": "https://rillettes-studio.fr/fiso/schemas/fiso-meta-1.schema.json",
   "title": "FISO META chunk, schema fiso.meta/1",
   "type": "object",
   "required": ["schema", "album", "disc", "tracks"],

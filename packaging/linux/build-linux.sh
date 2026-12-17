@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds FISO Explorer for Linux x64 and produces the AppImage.
+# Builds FISO & MISO Explorer for Linux x64 and produces the AppImage.
 #   ./packaging/linux/build-linux.sh
 # Requirements: a C++20 compiler (GCC 11+), CMake >= 3.20, Node.js >= 20, git.
 # SPDX-License-Identifier: Apache-2.0
@@ -26,14 +26,21 @@ cmake --build "$BUILD" -j "$JOBS"
 step "Tests"
 (cd "$BUILD" && ctest --output-on-failure)
 
-BIN="$BUILD/fiso-cli/fiso"
-if ldd "$BIN" | grep -v -E 'linux-vdso|libc\.so|libm\.so|ld-linux'; then
-  fail "fiso depends on a library that is not part of every distribution (see above)"
-fi
+BIN="$BUILD/bin/fiso"
+LAME="$BUILD/bin/libmp3lame.so"
+[[ -f "$LAME" ]] || fail "the LAME library was not built"
+for f in "$BIN" "$LAME"; do
+  if ldd "$f" | grep -v -E 'linux-vdso|libc\.so|libm\.so|libdl\.so|libpthread\.so|ld-linux'; then
+    fail "$(basename "$f") depends on a library that is not part of every distribution (see above)"
+  fi
+done
 
 step "Application"
 mkdir -p "$APP/bin"
+rm -f "$APP/bin/"*
 cp "$BIN" "$APP/bin/fiso"
+# LAME (LGPL) stays a separate library next to the tool, which loads it when it encodes MP3
+cp "$LAME" "$APP/bin/libmp3lame.so"
 cd "$APP"
 npm ci --no-audit --no-fund
 rm -rf dist

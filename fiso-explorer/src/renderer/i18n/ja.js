@@ -1,4 +1,4 @@
-// FISO Explorer — Japanese. SPDX-License-Identifier: Apache-2.0
+// FISO & MISO Explorer — Japanese. SPDX-License-Identifier: Apache-2.0
 window.I18N.ja = {
   'nav.home': 'ホーム',
   'nav.settings': '設定',
@@ -13,9 +13,8 @@ window.I18N.ja = {
   'tab.close.confirm': '中止して閉じる',
   'job.queued': '待機中：すでに 4 件の作成が進行中です',
   'ba.title': '一括作成',
-  'ba.home.d': 'アルバムフォルダーのライブラリ全体を自動で FISO イメージにします。',
   'ba.lead':
-    'アルバムフォルダーを追加すると、FISO Explorer が各アルバムを見つけ、ファイルのタグとカバーを読み取り、MusicBrainz で補完して、4 つずつイメージを作成します。',
+    'アルバムフォルダーを追加すると、FISO & MISO Explorer が各アルバムを見つけ、ファイルのタグとカバーを読み取り、MusicBrainz で補完して、4 つずつイメージを作成します。',
   'ba.folders': 'アルバムフォルダー',
   'ba.add': 'フォルダーを追加…',
   'ba.add.d': '1 つ以上のフォルダーを選んでください。中のアルバムはどの階層でも自動で見つかります。',
@@ -27,7 +26,7 @@ window.I18N.ja = {
   'ba.mb.d':
     'ファイルのタグとカバーが優先され、足りない情報（曲名、年、レーベル、ID、カバー）を MusicBrainz が補います。一致が確実でない場合は、タグからイメージを作成し「要確認」とします。',
   'ba.names':
-    'イメージ名は「アーティスト - アルバム.fiso」です（複数ディスクのアルバムは「- Disc N」付き）。既存のイメージは置き換えられません。',
+    'イメージ名は「アーティスト - アルバム.fiso」または「アーティスト - アルバム.miso」です(複数枚組は「- Disc N」付き)。既存のイメージは置き換えません。',
   'ba.noout': '出力フォルダーが選ばれていません',
   'ba.albums': 'アルバム',
   'ba.empty': 'まだアルバムがありません。フォルダーを追加するか、ここにドロップしてください。',
@@ -62,14 +61,12 @@ window.I18N.ja = {
   'nav.recent': '開いているイメージ',
   'home.title': 'あなたのディスクを、ひとつのファイルに。',
   'home.lead':
-    'FISO イメージは、オーディオ CD 1 枚をまるごと — ロスレス FLAC 音声、ディスク構造、アートワーク、メタデータ — ひとつのオープンなファイルに保存します。',
-  'home.create': 'FISO イメージを作成',
-  'home.create.d': 'FLAC/WAV ファイルまたは BIN/CUE イメージから。',
-  'home.open': 'FISO イメージを開く',
-  'home.open.d': 'ディスクを閲覧・再生・検証します。',
-  'home.extract': 'FISO イメージを書き出す',
-  'home.extract.d': 'FLAC または WAV のトラック、アートワーク、メタデータ。',
-  'home.drop': '.fiso ファイルをウインドウにドロップして開きます。',
+    'FISO はオーディオ CD 全体をロスレス FLAC で保存し、MISO は同じディスクを MP3 で保存します。どちらもディスク構成、アートワーク、メタデータをひとつのオープンなファイルにまとめます。',
+  'home.open': 'イメージを開く',
+  'home.open.d': 'FISO または MISO のディスクを閲覧・再生・検証します。',
+  'home.extract': 'トラックを抽出',
+  'home.extract.d': 'FLAC・MP3・WAV トラック、アートワーク、メタデータ。',
+  'home.drop': '.fiso または .miso ファイルをウインドウにドロップすると開きます。',
   'ex.disc': 'ディスク {n} / {t}',
   'ex.tracks': '{n} トラック',
   'ex.track1': '1 トラック',
@@ -78,7 +75,7 @@ window.I18N.ja = {
   'ex.verify': '検証',
   'ex.meta': 'メタデータ',
   'ex.codec': 'オーディオ',
-  'ex.size': 'FISO サイズ',
+  'ex.size': 'イメージのサイズ',
   'ex.pcm': '元の PCM',
   'ex.ratio': '圧縮率',
   'ex.mbid': 'MusicBrainz ディスク ID',
@@ -110,7 +107,7 @@ window.I18N.ja = {
   'album.discs': 'このアルバムのディスク',
   'album.missing': '見つかりません',
   'album.guess': '推定されたグループ（共通 ID なし）',
-  'cr.title': 'FISO イメージを作成',
+  'cr.title': 'イメージを作成',
   'cr.source': 'ソース',
   'cr.meta': '情報',
   'cr.output': '出力ファイル',
@@ -196,7 +193,6 @@ window.I18N.ja = {
   'job.wait': '準備中…',
   'rep.title': 'イメージを作成しました',
   'rep.pcm': '元の PCM サイズ',
-  'rep.fiso': 'FISO イメージのサイズ',
   'rep.ratio': '実際の圧縮率',
   'rep.pass': '{n} 個の FLAC トラックを再エンコードせずに保持',
   'rep.encoded': 'すべてのトラックを {e}、レベル {n} でエンコード',
@@ -205,6 +201,8 @@ window.I18N.ja = {
   'ver.title': '検証レポート',
   'ver.valid.d': 'シグネチャ、バージョン、ヘッダ、チャンクテーブル、各チャンクの SHA-256。',
   'ver.audio.d': 'すべての FLAC ストリームの完全デコード、FLAC MD5 の照合、セグメントごとおよびディスク全体の PCM SHA-256。',
+  'ver.audio.mp3':
+    'すべての MP3 フレームを宣言された長さまでデコードし、保存された MP3 データの SHA-256 をセグメントごとおよびディスク全体で照合します。',
   'ver.rip.d': '外部の参照（AccurateRip など）と照合済み。他の 2 つの状態から推定されることはありません。',
   'ver.segments': 'セグメント',
   'ver.verified': '検証済み：{m}',
@@ -225,7 +223,7 @@ window.I18N.ja = {
   'set.default': '既定',
   'set.choose': '選択…',
   'help.title': 'ヘルプ',
-  'help.spec': 'FISO v1.0 仕様を読む',
+  'help.spec': 'FISO と MISO v1.0 の仕様を読む',
   'help.site': 'プロジェクトのウェブサイト',
   'help.limits': 'このバージョンの既知の制限',
   'about.title': 'このアプリについて',
@@ -235,18 +233,18 @@ window.I18N.ja = {
   error: 'エラー',
   next: '続ける',
   'err.nobin': '「fiso」エンジンが見つかりません（{p}）。アプリが正しくパッケージされていない可能性があります。',
-  'err.notfiso': 'ここで開けるのは .fiso ファイルのみです。',
+  'err.notfiso': 'ここで開けるのは .fiso と .miso ファイルのみです。',
   'cv.title': '書き込み可能なオーディオ CD イメージに変換',
   'ex.tocd': 'CD 用に変換',
   'cv.home.d':
-    'オーディオ CD 形式の BIN/CUE イメージを作成し、いつもの書き込みソフトで焼けるようにします。FISO イメージは変更されません。',
+    'いつものライティングソフトで書き込める、オーディオ CD 形式の BIN/CUE イメージを作成します。開いているイメージは変更されません。',
   'cv.d':
-    'FISO イメージは、アーカイブしたときのままの音声を保存しています。CD を焼くために、FISO Explorer はどの書き込みソフトでも扱えるオーディオ CD 形式の BIN/CUE イメージを別に作成します：',
+    'FISO イメージは、アーカイブしたときのままの音声を保存しています。CD を焼くために、FISO & MISO Explorer はどの書き込みソフトでも扱えるオーディオ CD 形式の BIN/CUE イメージを別に作成します：',
   'cv.asis': 'このイメージはすでにオーディオ CD 形式です。音声はサンプル単位でそのままコピーされます；',
   'cv.align':
     '各トラックの開始位置を CD のセクタ（1/75 秒）に合わせます。移動は 7 ms 未満で、トラック間の音を追加・削除することはありません。ディスクの最後は少しの無音で補われます；',
   'cv.conv': '{f} の音声を 44.1 kHz / 16 ビット / ステレオに変換します（高品質リサンプリングとディザ）；',
-  'cv.keep': 'タイトル、プリギャップ、インデックス、ISRC、MCN は CUE ファイルに記録されます。FISO イメージは変更されません。',
+  'cv.keep': 'タイトル、プリギャップ、インデックス、ISRC、MCN は CUE シートに入ります。イメージは変更されません。',
   'cv.consent': '変換に同意します（BIN/CUE にはハイレゾ音質は保持されません）。',
   'cv.dest': '出力先フォルダ',
   'cv.go': '変換',
@@ -322,9 +320,8 @@ window.I18N.ja = {
   'set.ar.d': '読み取り結果を AccurateRip のデータベースと自動的に照合します（インターネット接続が必要）。',
   'set.reader': '既定の CD ドライブ',
   'set.auto': '自動',
-  'set.thumbs': '.fiso ファイルのアイコン',
-  'set.thumbs.d':
-    'Finder で FISO イメージのアイコンとして表ジャケットを表示します（Quick Look 拡張機能はアプリに含まれています）。',
+  'set.thumbs': '.fiso と .miso ファイルのアイコン',
+  'set.thumbs.d': 'Finder で FISO と MISO イメージのアイコンにジャケットを表示します(Quick Look 拡張機能はアプリに付属)。',
   'eject.done': 'ディスクを取り出しました。',
   detail: '技術的な詳細',
   'e.no_media': 'ドライブにディスクがありません。',
@@ -347,7 +344,7 @@ window.I18N.ja = {
   'cd.media.blank': '空のディスク',
   'cr.cue.data':
     'この CUE にはデータトラックが含まれています。FISO v1.0 は音声のみを保存するため、このディスクは受け付けられません。',
-  'about.ref': 'オープンフォーマット FISO（Flac ISO）v1.0 のリファレンス実装。',
+  'about.ref': 'オープンフォーマット FISO(Flac ISO)と MISO(MP3 ISO)v1.0 のリファレンス実装。',
   'about.data': 'MusicBrainz のデータ（CC0）· アートワーク：Cover Art Archive、権利は各権利者に帰属します。',
   'set.thumbs.fix': 'アイコンを再有効化',
   'set.thumbs.working': '拡張機能を登録中…',
@@ -355,6 +352,51 @@ window.I18N.ja = {
   'set.thumbs.bad': 'macOS が拡張機能を有効にしませんでした。',
   'set.thumbs.quarantine': 'macOS はまだこのアプリを「ダウンロードしたもの」として扱っています。ヘルプを参照してください。',
   'set.thumbs.dev': 'macOS にインストールしたアプリでのみ使用できます。',
+  'fmt.choose': 'イメージ形式',
+  'fmt.fiso.short': 'ロスレス FLAC',
+  'fmt.miso.short': 'コンパクトな MP3',
+  'fmt.fiso.d': 'ディスクのアーカイブ。ビット単位で同一の FLAC 音声、ディスク構成のすべて、アートワーク、メタデータ。',
+  'fmt.miso.d':
+    '同じディスクを MP3 で、ずっと小さなサイズに。ギャップレス再生、ディスク構成、アートワーク、メタデータを保持します。',
+  'home.src.flac': 'FLAC または WAV ファイル',
+  'home.src.mp3': 'MP3・FLAC・WAV ファイル',
+  'home.src.fiso': 'FISO イメージから',
+  'home.batch.d': 'アルバムのフォルダーをまとめて FISO または MISO イメージに。',
+  'cr.files.miso': 'MP3(そのまま保存)、FLAC または WAV',
+  'cr.image': 'FISO イメージ',
+  'cr.image.d': 'アーカイブしたディスクを MP3 に変換',
+  'cr.chooseimage': 'イメージを選択…',
+  'cr.image.keep': 'タイトル、アートワーク、ISRC、インデックス、ディスク ID を引き継ぎます。FISO イメージは変更されません。',
+  'cr.image.miso':
+    'これはすでに MISO イメージです。MISO イメージは FISO イメージから作成します。別の MISO イメージからは作成できません。',
+  'cr.go.miso': 'MISO イメージを作成',
+  'cr.mp3.copied': 'MP3 ファイルは再エンコードせずにそのまま保存されます。FLAC と WAV は MP3 にエンコードされます。',
+  'cr.mp3.fiso': 'MP3 ファイルは非可逆のため、MISO イメージにしか入れられません。',
+  'cr.mp3.switch': 'MISO に切り替え',
+  'mp3.quality': 'MP3 エンコード',
+  'mp3.quality.d': 'FLAC、WAV、オーディオ CD に使用します。追加した MP3 ファイルは再エンコードされません。',
+  'mp3.default': '標準',
+  'mp3.cbr': '{n} kbps 固定ビットレート',
+  'mp3.vbr': '可変ビットレート V{q}',
+  'mp3.avg': '平均 {n} kbps',
+  'ex.signal': '信号',
+  'ex.tomiso': 'MISO に変換',
+  'tomiso.d': 'このディスクの MP3 版を MISO イメージとして作成します',
+  'xt.mp3': 'MP3 トラック',
+  'xt.mp3.d': 'イメージから再エンコードせずにコピー(タグとアートワーク付き)',
+  'xt.wav.mp3': 'WAV トラック',
+  'xt.wav.mp3.d': 'デコードした MP3 音声(ギャップレス)',
+  'rep.size': '{f} イメージのサイズ',
+  'rep.mp3copied': '{n} 個の MP3 トラックを再エンコードせずに保持',
+  'rep.mp3encoded': '{e} でエンコード、{q}',
+  'ba.as': '{f} イメージ',
+  'ba.fiso.d': 'FLAC または WAV のアルバムからロスレスイメージを作成します。MP3 のアルバムはスキップされます。',
+  'ba.miso.d': 'MP3・FLAC・WAV のアルバムから MP3 イメージを作成します。MP3 ファイルはそのまま保持されます。',
+  'ba.lossy': 'MP3 アルバムです。含めるには MISO イメージを選んでください。',
+  'ba.s.skipped': 'スキップ',
+  'ba.sum.skipped': '{n} 件スキップ',
+  'ar.miso': 'AccurateRip は CD の正確な音声を比較するため、音声が MP3 の MISO イメージは検証できません。',
+  'cv.miso': 'MP3 音声を CD 用にデコードします。CD の音は元のディスクではなく MISO イメージと同じになります。',
 };
 window.LIMITS.ja = [
   'CD の読み取り（macOS、Windows、Linux）：シミュレーションのドライブでテスト済み。実機のドライブではまだ検証されていません。',
@@ -368,15 +410,17 @@ window.LIMITS.ja = [
 window.HELP.ja = `
 <h3>イメージの作成</h3>
 <p>ソース（1 ファイル 1 トラックの FLAC/WAV ファイル、または .cue ファイル）を選び、情報を入力し（必要なら MusicBrainz を使用）、ディスク番号とディスク総数を指定して保存先を選びます。音声は FLAC レベル 8 で圧縮され、エンコード中に検証されたあと、イメージ全体が読み直されてチェックされます。</p>
+<h3>MISO イメージ</h3>
+<p>MISO イメージは FISO イメージの MP3 版です。1 枚のディスクに 1 ファイルで、同じディスク構成、プリギャップ、インデックス、アートワーク、メタデータを持ちます。MP3 ファイルはそのまま保存され、FLAC、WAV、BIN/CUE、オーディオ CD は LAME でエンコードされます(標準は 320 kbps 固定)。エンコーダーの遅延とパディングを記録するので、トラックはギャップレスで再生されます。「MISO に変換」は開いている FISO イメージの MP3 版を作成し、FISO イメージには手を加えません。逆方向の変換はありません。MP3 音声をロスレスに戻すことはできないためです。</p>
 <h3>複数枚組のアルバム</h3>
-<p>1 つのイメージは物理ディスク 1 枚に対応します。ディスク 2 では「既存のディスクに関連付け」を使い、ディスク 1 のイメージを選択します。アルバムは共通の ID を持ち、FISO Explorer は同じフォルダにあるディスクをまとめて表示します。</p>
+<p>1 つのイメージは物理ディスク 1 枚に対応します。ディスク 2 では「既存のディスクに関連付け」を使い、ディスク 1 のイメージを選択します。アルバムは共通の ID を持ち、FISO & MISO Explorer は同じフォルダにあるディスクをまとめて表示します。</p>
 <h3>3 つの整合性の状態</h3>
 <p><b>ファイルは有効</b>：構造が仕様に適合しています。<b>音声は完全</b>：デコードした音声が保存されているフィンガープリントと完全に一致します。<b>検証済みリッピング</b>：内容が外部の参照と照合されています。これらの状態はそれぞれ独立しています。</p>
 <h3>プリギャップ</h3>
 <p>トラックのプリギャップ（INDEX 00）は、ディスクのタイムラインと同じく、前のトラックの末尾に保存されます。トラック間は途切れず、各トラックは再エンコードなしで FLAC に書き出せます。</p>
 <h3>オーディオ CD の読み取り</h3>
-<p>「作成」で「オーディオ CD」を選びます。FISO Explorer は目次（TOC）、CD-Text、ISRC と MCN のコードを読み取り、MusicBrainz に問い合わせます。セキュアモードでは同一の結果が 2 回得られるまで各セクタを読み直します。疑わしいまま残ったセクタはレポートに記載され、隠されることはありません。AccurateRip で検証できるよう、ドライブの読み取りオフセットを設定してください（「AccurateRip で調べる」ボタン）。</p>
+<p>「作成」で「オーディオ CD」を選びます。FISO & MISO Explorer は目次（TOC）、CD-Text、ISRC と MCN のコードを読み取り、MusicBrainz に問い合わせます。セキュアモードでは同一の結果が 2 回得られるまで各セクタを読み直します。疑わしいまま残ったセクタはレポートに記載され、隠されることはありません。AccurateRip で検証できるよう、ドライブの読み取りオフセットを設定してください（「AccurateRip で調べる」ボタン）。</p>
 <h3>CD の書き込み</h3>
-<p>FISO イメージはアーカイブです。作成したときの音声を、ハイレゾも含めてそのまま保存します。CD を焼くには「書き込み可能なオーディオ CD イメージに変換」を使います。FISO Explorer はオーディオ CD 形式の BIN/CUE イメージを作成します（トラックは CD のセクタに配置され、変換は同意した場合のみ）。それをいつもの書き込みソフトで Disc-at-Once（DAO）モードで書き込んでください。タイトル、プリギャップ、インデックス、ISRC、MCN は CUE ファイルに記録され、FISO イメージが変更されることはありません。</p>
+<p>FISO イメージはアーカイブです。作成したときの音声を、ハイレゾも含めてそのまま保存します。CD を焼くには「書き込み可能なオーディオ CD イメージに変換」を使います。FISO & MISO Explorer はオーディオ CD 形式の BIN/CUE イメージを作成します（トラックは CD のセクタに配置され、変換は同意した場合のみ）。それをいつもの書き込みソフトで Disc-at-Once（DAO）モードで書き込んでください。タイトル、プリギャップ、インデックス、ISRC、MCN は CUE ファイルに記録され、FISO イメージが変更されることはありません。</p>
 <h3>Finder のアイコン</h3>
-<p>FISO Explorer は Quick Look 拡張機能をインストールし、.fiso ファイルにアルバムの表ジャケットを表示します。アイコンが表示されない場合は、設定で「アイコンを再有効化」をクリックし、Finder のウインドウを開き直してください。アプリをダウンロードした場合、「ダウンロードしたもの」として扱われている間は macOS が拡張機能をブロックすることがあります。ターミナルで <code>xattr -dr com.apple.quarantine "/Applications/FISO Explorer.app"</code> を実行し、FISO Explorer を再起動してからアイコンを再有効化してください。</p>`;
+<p>FISO & MISO Explorer は Quick Look 拡張機能をインストールし、.fiso ファイルにアルバムの表ジャケットを表示します。アイコンが表示されない場合は、設定で「アイコンを再有効化」をクリックし、Finder のウインドウを開き直してください。アプリをダウンロードした場合、「ダウンロードしたもの」として扱われている間は macOS が拡張機能をブロックすることがあります。ターミナルで <code>xattr -dr com.apple.quarantine "/Applications/FISO & MISO Explorer.app"</code> を実行し、FISO & MISO Explorer を再起動してからアイコンを再有効化してください。</p>`;

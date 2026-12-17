@@ -1,4 +1,4 @@
-// FISO Explorer — main process
+// FISO & MISO Explorer — main process
 // SPDX-License-Identifier: Apache-2.0
 'use strict';
 
@@ -11,7 +11,11 @@ const { spawn, execFile, execFileSync } = require('node:child_process');
 const library = require('./library');
 
 const APP_VERSION = app.getVersion();
-const USER_AGENT = `FISOExplorer/${APP_VERSION} ( https://github.com/Real-Pandawan/fiso )`;
+const USER_AGENT = `FISOMISOExplorer/${APP_VERSION} ( https://github.com/Real-Pandawan/fiso )`;
+// Settings stay in the folder used before the app was renamed "FISO & MISO Explorer".
+app.setPath('userData', path.join(app.getPath('appData'), 'FISO Explorer'));
+// Disc image files the app opens: FISO (lossless) and MISO (MP3).
+const IMAGE_EXT = /\.(fiso|miso)$/i;
 const PROJECT_URL = 'https://github.com/Real-Pandawan/fiso';
 
 protocol.registerSchemesAsPrivileged([
@@ -27,8 +31,8 @@ function fisoBin() {
   if (app.isPackaged) return path.join(process.resourcesPath, 'bin', FISO_EXE);
   const candidates = [
     path.join(__dirname, '..', 'bin', FISO_EXE),
-    path.join(__dirname, '..', '..', 'build', 'fiso-cli', FISO_EXE),
-    path.join(__dirname, '..', '..', 'build', 'fiso-cli', 'Release', FISO_EXE),
+    path.join(__dirname, '..', '..', 'build', 'bin', FISO_EXE),
+    path.join(__dirname, '..', '..', 'build', 'bin', 'Release', FISO_EXE),
   ];
   return candidates.find((p) => fs.existsSync(p)) || candidates[0];
 }
@@ -548,6 +552,7 @@ const MENU_TEXT = {
     tools: 'Outils',
     extract: 'Extraire…',
     tocd: 'Convertir en image CD audio gravable…',
+    tomiso: 'Convertir en image MISO (MP3)…',
     rip: 'Créer depuis un CD audio…',
     eject: 'Éjecter le disque',
     ar: 'Vérifier avec AccurateRip',
@@ -556,9 +561,9 @@ const MENU_TEXT = {
     settings: 'Paramètres…',
     help: 'Aide',
     docs: 'Documentation',
-    spec: 'Spécification du format FISO',
+    spec: 'Spécifications des formats FISO et MISO',
     site: 'Site du projet',
-    about: 'À propos de FISO Explorer',
+    about: 'À propos de FISO & MISO Explorer',
     edit: 'Édition',
     view: 'Affichage',
     window: 'Fenêtre',
@@ -574,6 +579,7 @@ const MENU_TEXT = {
     tools: 'Tools',
     extract: 'Extract…',
     tocd: 'Convert to a Burnable Audio CD Image…',
+    tomiso: 'Convert to a MISO Image (MP3)…',
     rip: 'Create from an Audio CD…',
     eject: 'Eject Disc',
     ar: 'Verify with AccurateRip',
@@ -582,9 +588,9 @@ const MENU_TEXT = {
     settings: 'Settings…',
     help: 'Help',
     docs: 'Documentation',
-    spec: 'FISO Format Specification',
+    spec: 'FISO and MISO Format Specifications',
     site: 'Project Website',
-    about: 'About FISO Explorer',
+    about: 'About FISO & MISO Explorer',
     edit: 'Edit',
     view: 'View',
     window: 'Window',
@@ -600,6 +606,7 @@ const MENU_TEXT = {
     tools: 'Herramientas',
     extract: 'Extraer…',
     tocd: 'Convertir en imagen de CD de audio grabable…',
+    tomiso: 'Convertir en imagen MISO (MP3)…',
     rip: 'Crear desde un CD de audio…',
     eject: 'Expulsar disco',
     ar: 'Verificar con AccurateRip',
@@ -608,9 +615,9 @@ const MENU_TEXT = {
     settings: 'Ajustes…',
     help: 'Ayuda',
     docs: 'Documentación',
-    spec: 'Especificación del formato FISO',
+    spec: 'Especificaciones de los formatos FISO y MISO',
     site: 'Sitio del proyecto',
-    about: 'Acerca de FISO Explorer',
+    about: 'Acerca de FISO & MISO Explorer',
     edit: 'Edición',
     view: 'Visualización',
     window: 'Ventana',
@@ -626,6 +633,7 @@ const MENU_TEXT = {
     tools: 'Werkzeuge',
     extract: 'Exportieren…',
     tocd: 'In brennbares Audio-CD-Image umwandeln…',
+    tomiso: 'In MISO-Abbild umwandeln (MP3)…',
     rip: 'Von Audio-CD erstellen…',
     eject: 'CD auswerfen',
     ar: 'Mit AccurateRip prüfen',
@@ -634,9 +642,9 @@ const MENU_TEXT = {
     settings: 'Einstellungen…',
     help: 'Hilfe',
     docs: 'Dokumentation',
-    spec: 'Spezifikation des FISO-Formats',
+    spec: 'Spezifikationen der Formate FISO und MISO',
     site: 'Projektwebsite',
-    about: 'Über FISO Explorer',
+    about: 'Über FISO & MISO Explorer',
     edit: 'Bearbeiten',
     view: 'Darstellung',
     window: 'Fenster',
@@ -652,6 +660,7 @@ const MENU_TEXT = {
     tools: 'Ferramentas',
     extract: 'Extrair…',
     tocd: 'Converter em imagem de CD de áudio gravável…',
+    tomiso: 'Converter em imagem MISO (MP3)…',
     rip: 'Criar a partir de um CD de áudio…',
     eject: 'Ejetar disco',
     ar: 'Verificar com o AccurateRip',
@@ -660,9 +669,9 @@ const MENU_TEXT = {
     settings: 'Definições…',
     help: 'Ajuda',
     docs: 'Documentação',
-    spec: 'Especificação do formato FISO',
+    spec: 'Especificações dos formatos FISO e MISO',
     site: 'Site do projeto',
-    about: 'Acerca do FISO Explorer',
+    about: 'Acerca do FISO & MISO Explorer',
     edit: 'Edição',
     view: 'Visualização',
     window: 'Janela',
@@ -678,6 +687,7 @@ const MENU_TEXT = {
     tools: 'Strumenti',
     extract: 'Estrai…',
     tocd: 'Converti in immagine CD audio masterizzabile…',
+    tomiso: 'Converti in immagine MISO (MP3)…',
     rip: 'Crea da un CD audio…',
     eject: 'Espelli disco',
     ar: 'Verifica con AccurateRip',
@@ -686,9 +696,9 @@ const MENU_TEXT = {
     settings: 'Impostazioni…',
     help: 'Aiuto',
     docs: 'Documentazione',
-    spec: 'Specifica del formato FISO',
+    spec: 'Specifiche dei formati FISO e MISO',
     site: 'Sito del progetto',
-    about: 'Informazioni su FISO Explorer',
+    about: 'Informazioni su FISO & MISO Explorer',
     edit: 'Modifica',
     view: 'Vista',
     window: 'Finestra',
@@ -704,6 +714,7 @@ const MENU_TEXT = {
     tools: 'Gereedschap',
     extract: 'Exporteren…',
     tocd: 'Omzetten naar brandbare audio-cd-image…',
+    tomiso: 'Omzetten naar MISO-image (MP3)…',
     rip: 'Maken van een audio-cd…',
     eject: 'Schijf uitwerpen',
     ar: 'Controleren met AccurateRip',
@@ -712,9 +723,9 @@ const MENU_TEXT = {
     settings: 'Instellingen…',
     help: 'Help',
     docs: 'Documentatie',
-    spec: 'Specificatie van het FISO-formaat',
+    spec: 'Specificaties van de formaten FISO en MISO',
     site: 'Projectwebsite',
-    about: 'Over FISO Explorer',
+    about: 'Over FISO & MISO Explorer',
     edit: 'Wijzig',
     view: 'Weergave',
     window: 'Venster',
@@ -730,6 +741,7 @@ const MENU_TEXT = {
     tools: 'ツール',
     extract: '書き出し…',
     tocd: '書き込み可能なオーディオ CD イメージに変換…',
+    tomiso: 'MISO イメージ（MP3）に変換…',
     rip: 'オーディオ CD から作成…',
     eject: 'ディスクを取り出す',
     ar: 'AccurateRip で検証',
@@ -738,9 +750,9 @@ const MENU_TEXT = {
     settings: '設定…',
     help: 'ヘルプ',
     docs: 'ドキュメント',
-    spec: 'FISO フォーマット仕様',
+    spec: 'FISO・MISO フォーマット仕様',
     site: 'プロジェクトのウェブサイト',
-    about: 'FISO Explorer について',
+    about: 'FISO & MISO Explorer について',
     edit: '編集',
     view: '表示',
     window: 'ウインドウ',
@@ -804,6 +816,7 @@ function buildMenu() {
       label: t.tools,
       submenu: [
         { label: t.extract, accelerator: 'CmdOrCtrl+E', click: () => send('extract') },
+        { label: t.tomiso, accelerator: 'CmdOrCtrl+Shift+M', click: () => send('tomiso') },
         { label: t.tocd, accelerator: 'CmdOrCtrl+B', click: () => send('tocd') },
         { label: t.rip, accelerator: 'CmdOrCtrl+R', click: () => send('rip') },
         { label: t.eject, accelerator: 'CmdOrCtrl+Shift+E', click: () => send('eject') },
@@ -841,12 +854,9 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+// Opens the folder of the FISO and MISO specifications (English and French texts).
 function openSpec() {
-  const name =
-    settings.lang === 'fr' && fs.existsSync(path.join(specDir(), 'FISO_FORMAT_v1.0_FR.md'))
-      ? 'FISO_FORMAT_v1.0_FR.md'
-      : 'FISO_FORMAT_v1.0.md';
-  shell.openPath(path.join(specDir(), name));
+  shell.openPath(specDir());
 }
 
 function createWindow() {
@@ -855,7 +865,7 @@ function createWindow() {
     height: 780,
     minWidth: 820,
     minHeight: 560,
-    title: 'FISO Explorer',
+    title: 'FISO & MISO Explorer',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#141416' : '#f5f3ee',
     show: false,
@@ -876,7 +886,7 @@ function createWindow() {
 }
 
 function openPaths(paths) {
-  const list = paths.filter((p) => p.toLowerCase().endsWith('.fiso'));
+  const list = paths.filter((p) => IMAGE_EXT.test(p));
   if (!list.length) return;
   if (win && !win.webContents.isLoading()) win.webContents.send('open-files', list);
   else pendingOpen.push(...list);
@@ -908,7 +918,7 @@ function fisoResult(r) {
   return v;
 }
 
-// Version of the bundled fiso tool ("fiso 1.2.0 (libfiso 1.2.0, format 1.0)" → "1.2.0"), or '' when it cannot be run.
+// Version of the bundled fiso tool ("fiso 2.0.0 (libfiso 2.0.0, format 1.0)" → "2.0.0"), or '' when it cannot be run.
 function engineVersion() {
   try {
     const out = execFileSync(fisoBin(), ['--version'], { encoding: 'utf8', timeout: 5000 });
@@ -949,13 +959,15 @@ function registerIpc() {
   handle('dialog:openFiso', async () => {
     const r = await dialog.showOpenDialog(win, {
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'FISO', extensions: ['fiso'] }],
+      filters: [{ name: 'FISO, MISO', extensions: ['fiso', 'miso'] }],
     });
     return r.canceled ? [] : r.filePaths;
   });
   handle('dialog:openSources', async (_e, kind) => {
     const filters =
-      kind === 'cue' ? [{ name: 'CUE', extensions: ['cue'] }] : [{ name: 'Audio (FLAC, WAV)', extensions: ['flac', 'wav'] }];
+      kind === 'cue'
+        ? [{ name: 'CUE', extensions: ['cue'] }]
+        : [{ name: 'Audio (FLAC, WAV, MP3)', extensions: ['flac', 'wav', 'mp3'] }];
     const r = await dialog.showOpenDialog(win, {
       properties: kind === 'cue' ? ['openFile'] : ['openFile', 'multiSelections'],
       filters,
@@ -979,10 +991,14 @@ function registerIpc() {
     });
     return r.canceled ? null : r.filePaths[0];
   });
-  handle('dialog:saveFiso', async (_e, name) => {
+  handle('dialog:saveImage', async (_e, name, format) => {
+    const ext = format === 'miso' ? 'miso' : 'fiso';
     const r = await dialog.showSaveDialog(win, {
-      defaultPath: path.join(settings.outDir || app.getPath('music'), (name || 'Album').replace(/[\/\\:*?"<>|]/g, '_') + '.fiso'),
-      filters: [{ name: 'FISO', extensions: ['fiso'] }],
+      defaultPath: path.join(
+        settings.outDir || app.getPath('music'),
+        (name || 'Album').replace(/[\/\\:*?"<>|]/g, '_') + '.' + ext,
+      ),
+      filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
     });
     return r.canceled ? null : r.filePath;
   });
@@ -1059,7 +1075,7 @@ function registerIpc() {
     const dir = path.dirname(file);
     const siblings = fs
       .readdirSync(dir)
-      .filter((n) => n.toLowerCase().endsWith('.fiso'))
+      .filter((n) => IMAGE_EXT.test(n))
       .map((n) => path.join(dir, n))
       .slice(0, 60);
     const v = fisoResult(await runFiso(['group', ...siblings, '--json']));
@@ -1073,7 +1089,9 @@ function registerIpc() {
   });
 
   handle('source:peekCue', (_e, file) => peekCue(file));
-  handle('source:peekFiles', (_e, files) => files.map((f) => ({ path: f, name: path.basename(f), size: fs.statSync(f).size })));
+  handle('source:peekFiles', (_e, files) =>
+    files.map((f) => ({ path: f, name: path.basename(f), size: fs.statSync(f).size, tags: library.readAudioTags(f).tags })),
+  );
 
   handle('player:open', async (_e, file) => {
     const v = fisoResult(await runFiso(['info', file, '--json']));
@@ -1192,7 +1210,7 @@ function registerIpc() {
 // ------------------------------------------------------------------ Finder icons (macOS)
 // The Quick Look extension inside the app draws the front cover as the icon of .fiso files.
 // macOS normally discovers it when the app is launched; for an app that is not notarized this
-// may not happen, so FISO Explorer registers it explicitly (once per version, or on request).
+// may not happen, so the app registers it explicitly (once per version, or on request).
 const THUMB_ID = 'fr.retrospare.fiso-explorer.thumbnail';
 const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
 const runTool = (cmd, args) =>

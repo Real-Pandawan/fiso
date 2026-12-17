@@ -6,4 +6,10 @@
     <magic priority="80"><match type="string" offset="0" value="\x89FISO\r\n\n"/></magic>
     <glob pattern="*.fiso"/>
   </mime-type>
+  <mime-type type="application/x-miso-image">
+    <comment>MISO audio disc image (MP3)</comment>
+    <comment xml:lang="fr">Image de disque audio MISO (MP3)</comment>
+    <magic priority="80"><match type="string" offset="0" value="\x89MISO\r\n\n"/></magic>
+    <glob pattern="*.miso"/>
+  </mime-type>
 </mime-info>

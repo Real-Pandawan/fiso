@@ -2,6 +2,31 @@
 
 All notable changes to this project are documented in this file. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.0.0
+
+### MISO, the MP3 disc image
+* New format: **MISO** (`.miso`), the MP3 counterpart of FISO. Same container, disc layout, pre-gaps, indexes, metadata, artwork and integrity data; the audio is MP3. Specification in `spec/MISO_FORMAT_v1.0.md` (and French).
+* MISO images are created from MP3 files (stored without re-encoding), FLAC/WAV files, BIN/CUE, an audio CD, or a FISO image. Encoding uses LAME 3.100: 320 kbps CBR by default, 256 or 192 kbps CBR, or V0 VBR.
+* Gap-less: the encoder delay and padding of every track are recorded, so playback and WAV export are sample-exact on the disc timeline.
+* Convert a FISO image to MISO ("Convert to MISO", `fiso convert`). The reverse is refused: MP3 audio cannot become lossless again, and FISO images never accept MP3 files.
+* Extract MP3 tracks from a MISO image without re-encoding, with ID3v2.4 tags (titles, album, track and disc numbers, ISRC, MusicBrainz identifiers) and the front cover.
+* Verification of MISO images: every MP3 frame is decoded to the declared length and the stored data is checked against its SHA-256. AccurateRip is not offered for MISO images.
+
+### FISO & MISO Explorer
+* The application is renamed **FISO & MISO Explorer**. Settings of FISO Explorer 1.x are kept.
+* New design: neutral graphite and porcelain colours, amber for FISO and teal for MISO, Instrument Sans typeface, a home screen with the two formats side by side, and a cover grid of the open images.
+* Creation page: choice of format, MP3 settings, "FISO image" source for MISO, titles and album filled in from the tags of FLAC and MP3 files.
+* Batch creation: FISO or MISO images; MP3 albums are skipped in FISO mode.
+* Explorer: format badge, MP3 encoding shown, "Convert to MISO" button and menu item (Ctrl/Cmd+Shift+M).
+* `.miso` files open from the Finder, Explorer and file managers, and show their cover as the icon in the Finder.
+* Installers are named `FISO-MISO-Explorer-<version>-…`.
+
+### Engine and tool
+* `fiso create OUT.miso`, `--mp3 320|256|224|192|160|128|v0…v9`, `fiso convert`, `fiso rip OUT.miso`, `fiso extract --format mp3`.
+* Plans take `"format": "fiso"|"miso"` and `"mp3"`; reports add `format`, `image_bytes` and `copied_tracks`. New exit code 10 (MP3 error).
+* LAME is built as a separate shared library and loaded at run time, only to encode MP3 (LGPL). MP3 decoding uses minimp3 (CC0), included in libfiso.
+* The tool, the tests and the LAME library are written to `build/bin/`.
+
 ## 1.2.0
 
 * Tabs: each tab is an independent session (home, image, creation, batch). A creation keeps running in its tab while you work in others; the tab shows its progress and a mark when it is done.

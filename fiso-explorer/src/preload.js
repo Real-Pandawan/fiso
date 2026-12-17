@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld('fiso', {
     openSources: (kind) => call('dialog:openSources', kind),
     openImage: () => call('dialog:openImage'),
     chooseDir: (d) => call('dialog:chooseDir', d),
-    saveFiso: (name) => call('dialog:saveFiso', name),
+    saveImage: (name, format) => call('dialog:saveImage', name, format),
   },
   info: (p) => call('fiso:info', p),
   verify: (p, job) => call('fiso:verify', p, job),

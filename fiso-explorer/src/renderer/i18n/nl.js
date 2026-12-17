@@ -1,4 +1,4 @@
-// FISO Explorer — Dutch. SPDX-License-Identifier: Apache-2.0
+// FISO & MISO Explorer — Dutch. SPDX-License-Identifier: Apache-2.0
 window.I18N.nl = {
   'nav.home': 'Start',
   'nav.settings': 'Instellingen',
@@ -14,9 +14,8 @@ window.I18N.nl = {
   'tab.close.confirm': 'Afbreken en sluiten',
   'job.queued': 'Wachten: er lopen al 4 aanmaakprocessen',
   'ba.title': 'Batch aanmaken',
-  'ba.home.d': 'Zet een hele bibliotheek met albummappen automatisch om in FISO-images.',
   'ba.lead':
-    'Voeg albummappen toe: FISO Explorer vindt elk album, leest de tags en de hoes van de bestanden, vult ze aan met MusicBrainz en maakt de images aan, 4 tegelijk.',
+    'Voeg albummappen toe: FISO & MISO Explorer vindt elk album, leest de tags en de hoes van de bestanden, vult ze aan met MusicBrainz en maakt de images aan, 4 tegelijk.',
   'ba.folders': 'Albummappen',
   'ba.add': 'Mappen toevoegen…',
   'ba.add.d': 'Kies een of meer mappen; de albums erin worden op elke diepte automatisch gevonden.',
@@ -28,7 +27,7 @@ window.I18N.nl = {
   'ba.mb.d':
     'Tags en hoes van de bestanden gaan voor; MusicBrainz vult aan wat ontbreekt (titels, jaar, label, ID’s, hoes). Is de koppeling niet zeker, dan wordt de image uit de tags gemaakt en gemarkeerd als „controleren”.',
   'ba.names':
-    'Images heten „Artiest - Album.fiso” (met „- Disc N” bij albums met meerdere schijven). Een bestaande image wordt nooit vervangen.',
+    'Images heten „Artiest - Album.fiso” of „Artiest - Album.miso” (met „- Disc N” bij albums met meerdere discs). Bestaande images worden nooit vervangen.',
   'ba.noout': 'Geen uitvoermap gekozen',
   'ba.albums': 'Albums',
   'ba.empty': 'Nog geen albums. Voeg mappen toe of sleep ze hierheen.',
@@ -63,14 +62,12 @@ window.I18N.nl = {
   'nav.recent': 'Geopende images',
   'home.title': "Je cd's, in één bestand.",
   'home.lead':
-    'Een FISO-image bewaart een complete audio-cd — verliesvrije FLAC-audio, schijfstructuur, hoesafbeeldingen en metadata — in één open bestand.',
-  'home.create': 'Een FISO-image maken',
-  'home.create.d': 'Van FLAC-/WAV-bestanden of een BIN/CUE-image.',
-  'home.open': 'Een FISO-image openen',
-  'home.open.d': 'Een schijf verkennen, beluisteren en controleren.',
-  'home.extract': 'Een FISO-image exporteren',
-  'home.extract.d': 'FLAC- of WAV-nummers, hoesafbeeldingen, metadata.',
-  'home.drop': 'Sleep een .fiso-bestand naar het venster om het te openen.',
+    'FISO bewaart een hele audio-cd in verliesloze FLAC. MISO bewaart dezelfde disc in MP3. Beide bevatten discindeling, hoezen en metadata in één open bestand.',
+  'home.open': 'Image openen',
+  'home.open.d': 'Een FISO- of MISO-disc verkennen, beluisteren en controleren.',
+  'home.extract': 'Nummers extraheren',
+  'home.extract.d': 'FLAC-, MP3- of WAV-nummers, hoezen, metadata.',
+  'home.drop': 'Sleep een .fiso- of .miso-bestand naar het venster om het te openen.',
   'ex.disc': 'Schijf {n} / {t}',
   'ex.tracks': '{n} nummers',
   'ex.track1': '1 nummer',
@@ -79,7 +76,7 @@ window.I18N.nl = {
   'ex.verify': 'Controleren',
   'ex.meta': 'Metadata',
   'ex.codec': 'Audio',
-  'ex.size': 'FISO-grootte',
+  'ex.size': 'Grootte van de image',
   'ex.pcm': 'Oorspronkelijke PCM',
   'ex.ratio': 'Verhouding',
   'ex.mbid': 'MusicBrainz-schijf-ID',
@@ -111,7 +108,7 @@ window.I18N.nl = {
   'album.discs': 'Schijven van dit album',
   'album.missing': 'ontbreekt',
   'album.guess': 'vermoedelijke groepering (geen gedeelde identificatie)',
-  'cr.title': 'Een FISO-image maken',
+  'cr.title': 'Image maken',
   'cr.source': 'Bron',
   'cr.meta': 'Informatie',
   'cr.output': 'Uitvoerbestand',
@@ -197,7 +194,6 @@ window.I18N.nl = {
   'job.wait': 'Voorbereiden…',
   'rep.title': 'Image gemaakt',
   'rep.pcm': 'Grootte oorspronkelijke PCM',
-  'rep.fiso': 'Grootte van de FISO-image',
   'rep.ratio': 'Werkelijke compressieverhouding',
   'rep.pass': '{n} FLAC-nummer(s) zonder hercodering bewaard',
   'rep.encoded': 'Alle nummers gecodeerd met {e}, niveau {n}',
@@ -207,6 +203,8 @@ window.I18N.nl = {
   'ver.valid.d': 'Handtekening, versie, header, chunktabel en de SHA-256 van elke chunk.',
   'ver.audio.d':
     'Volledige decodering van elke FLAC-stream, FLAC-MD5-controle en PCM-SHA-256 per segment en voor de hele schijf.',
+  'ver.audio.mp3':
+    'Elk MP3-frame gedecodeerd tot de opgegeven lengte, SHA-256 van de opgeslagen MP3-gegevens per segment en voor de hele disc.',
   'ver.rip.d': 'Vergeleken met een externe referentie (bijv. AccurateRip). Nooit afgeleid uit de andere twee toestanden.',
   'ver.segments': 'Segmenten',
   'ver.verified': 'Geverifieerd: {m}',
@@ -227,7 +225,7 @@ window.I18N.nl = {
   'set.default': 'Standaard',
   'set.choose': 'Kiezen…',
   'help.title': 'Help',
-  'help.spec': 'De FISO v1.0-specificatie lezen',
+  'help.spec': 'De specificaties FISO en MISO v1.0 lezen',
   'help.site': 'Projectwebsite',
   'help.limits': 'Bekende beperkingen van deze versie',
   'about.title': 'Over',
@@ -237,18 +235,18 @@ window.I18N.nl = {
   error: 'Fout',
   next: 'Doorgaan',
   'err.nobin': 'De ‘fiso’-engine is niet gevonden ({p}). De app is mogelijk onjuist verpakt.',
-  'err.notfiso': 'Hier kunnen alleen .fiso-bestanden worden geopend.',
+  'err.notfiso': 'Hier kunnen alleen .fiso- en .miso-bestanden worden geopend.',
   'cv.title': 'Omzetten naar brandbare audio-cd-image',
   'ex.tocd': 'Omzetten voor cd',
   'cv.home.d':
-    'Maakt een BIN/CUE-image in audio-cd-formaat om te branden met je gewone brandprogramma. De FISO-image blijft ongewijzigd.',
+    'Maakt een BIN/CUE-image in audio-cd-formaat om te branden met uw gebruikelijke brandsoftware. De geopende image blijft ongewijzigd.',
   'cv.d':
-    'Een FISO-image bewaart de audio precies zoals die is gearchiveerd. Om een cd te branden maakt FISO Explorer een aparte BIN/CUE-image in audio-cd-formaat die elk brandprogramma kan branden:',
+    'Een FISO-image bewaart de audio precies zoals die is gearchiveerd. Om een cd te branden maakt FISO & MISO Explorer een aparte BIN/CUE-image in audio-cd-formaat die elk brandprogramma kan branden:',
   'cv.asis': 'deze image is al in audio-cd-formaat: de audio wordt ongewijzigd gekopieerd, sample voor sample;',
   'cv.align':
     'het begin van elk nummer wordt op een cd-sector (1/75 s) geplaatst: verschuiving van minder dan 7 ms, tussen de nummers wordt geen geluid toegevoegd of weggehaald; een beetje stilte vult het einde van de schijf aan;',
   'cv.conv': 'de audio in {f} wordt omgezet naar 44,1 kHz / 16 bit / stereo (hoogwaardige resampling en dither);',
-  'cv.keep': 'titels, pregaps, indexen, ISRC en MCN worden in het CUE-bestand opgenomen; de FISO-image wordt niet gewijzigd.',
+  'cv.keep': 'titels, pre-gaps, indexen, ISRC en MCN gaan in het CUE-bestand; de image wordt niet gewijzigd.',
   'cv.consent': 'Ik ga akkoord met de omzetting (de hoge resolutie blijft niet bewaard in de BIN/CUE).',
   'cv.dest': 'Doelmap',
   'cv.go': 'Omzetten',
@@ -322,9 +320,9 @@ window.I18N.nl = {
   'set.ar.d': 'Vergelijkt rips automatisch met de AccurateRip-database (internettoegang).',
   'set.reader': 'Standaard cd-station',
   'set.auto': 'Automatisch',
-  'set.thumbs': 'Pictogrammen van .fiso-bestanden',
+  'set.thumbs': 'Pictogrammen van .fiso- en .miso-bestanden',
   'set.thumbs.d':
-    'Finder toont de voorkant van de hoes als pictogram van FISO-images (Quick Look-extensie in de app inbegrepen).',
+    'De Finder toont de voorhoes als pictogram van FISO- en MISO-images (Quick Look-extensie meegeleverd met de app).',
   'eject.done': 'Schijf uitgeworpen.',
   detail: 'Technisch detail',
   'e.no_media': 'Geen schijf in het station.',
@@ -346,7 +344,7 @@ window.I18N.nl = {
   'cd.media.none': 'geen schijf',
   'cd.media.blank': 'lege schijf',
   'cr.cue.data': 'Deze CUE bevat datatracks: FISO v1.0 bewaart alleen audio en zal deze schijf weigeren.',
-  'about.ref': 'Referentie-implementatie van het open formaat FISO (Flac ISO) v1.0.',
+  'about.ref': 'Referentie-implementatie van de open formaten FISO (Flac ISO) en MISO (MP3 ISO) v1.0.',
   'about.data': 'MusicBrainz-gegevens (CC0) · Hoesafbeeldingen: Cover Art Archive, rechten bij de respectieve eigenaars.',
   'set.thumbs.fix': 'Pictogrammen opnieuw activeren',
   'set.thumbs.working': 'Extensie wordt geregistreerd…',
@@ -354,6 +352,50 @@ window.I18N.nl = {
   'set.thumbs.bad': 'macOS heeft de extensie niet geactiveerd.',
   'set.thumbs.quarantine': 'macOS markeert de app nog als ‘gedownload’: zie Help.',
   'set.thumbs.dev': 'Alleen beschikbaar in de geïnstalleerde app op macOS.',
+  'fmt.choose': 'Image-formaat',
+  'fmt.fiso.short': 'Verliesloze FLAC',
+  'fmt.miso.short': 'Compacte MP3',
+  'fmt.fiso.d': 'Het archief van een disc: bit-exacte FLAC-audio, de volledige discindeling, hoezen en metadata.',
+  'fmt.miso.d': 'Dezelfde disc in MP3 op een fractie van de grootte, met naadloze weergave, discindeling, hoezen en metadata.',
+  'home.src.flac': 'FLAC- of WAV-bestanden',
+  'home.src.mp3': 'MP3-, FLAC- of WAV-bestanden',
+  'home.src.fiso': 'Vanuit een FISO-image',
+  'home.batch.d': 'Hele albummappen, als FISO- of MISO-images.',
+  'cr.files.miso': 'MP3 (ongewijzigd bewaard), FLAC of WAV',
+  'cr.image': 'FISO-image',
+  'cr.image.d': 'Een gearchiveerde disc, omgezet naar MP3',
+  'cr.chooseimage': 'Image kiezen…',
+  'cr.image.keep': 'Titels, hoezen, ISRC, indexen en disc-ID’s worden overgenomen. De FISO-image wordt niet gewijzigd.',
+  'cr.image.miso': 'Dit is al een MISO-image. Een MISO-image wordt gemaakt van een FISO-image, niet van een andere MISO-image.',
+  'cr.go.miso': 'MISO-image maken',
+  'cr.mp3.copied':
+    'MP3-bestanden worden ongewijzigd opgeslagen, zonder hercodering. FLAC- en WAV-bestanden worden naar MP3 gecodeerd.',
+  'cr.mp3.fiso': 'MP3-bestanden zijn lossy: ze kunnen alleen in een MISO-image.',
+  'cr.mp3.switch': 'Overschakelen naar MISO',
+  'mp3.quality': 'MP3-codering',
+  'mp3.quality.d': 'Gebruikt voor FLAC, WAV en audio-cd’s. Toegevoegde MP3-bestanden worden nooit opnieuw gecodeerd.',
+  'mp3.default': 'standaard',
+  'mp3.cbr': '{n} kbit/s constante bitrate',
+  'mp3.vbr': 'Variabele bitrate V{q}',
+  'mp3.avg': 'gemiddeld {n} kbit/s',
+  'ex.signal': 'Signaal',
+  'ex.tomiso': 'Omzetten naar MISO',
+  'tomiso.d': 'Een MP3-versie van deze disc maken als MISO-image',
+  'xt.mp3': 'MP3-nummers',
+  'xt.mp3.d': 'Zonder hercodering uit de image gekopieerd, met tags en hoes',
+  'xt.wav.mp3': 'WAV-nummers',
+  'xt.wav.mp3.d': 'Gedecodeerde MP3-audio, naadloos',
+  'rep.size': 'Grootte van de {f}-image',
+  'rep.mp3copied': '{n} MP3-nummer(s) bewaard zonder hercodering',
+  'rep.mp3encoded': 'Gecodeerd met {e}, {q}',
+  'ba.as': '{f}-images',
+  'ba.fiso.d': 'Verliesloze images van FLAC- of WAV-albums. MP3-albums worden overgeslagen.',
+  'ba.miso.d': 'MP3-images van MP3-, FLAC- of WAV-albums. MP3-bestanden blijven ongewijzigd.',
+  'ba.lossy': 'MP3-album: kies MISO-images om het mee te nemen.',
+  'ba.s.skipped': 'Overgeslagen',
+  'ba.sum.skipped': '{n} overgeslagen',
+  'ar.miso': 'AccurateRip vergelijkt de exacte audio van een cd: het kan een MISO-image met MP3-audio niet controleren.',
+  'cv.miso': 'de MP3-audio wordt voor de cd gedecodeerd: de cd klinkt als de MISO-image, niet als de originele disc.',
 };
 window.LIMITS.nl = [
   "Cd's lezen (macOS, Windows, Linux): getest met gesimuleerde stations, nog niet gecontroleerd met echte stations.",
@@ -367,15 +409,17 @@ window.LIMITS.nl = [
 window.HELP.nl = `
 <h3>Een image maken</h3>
 <p>Kies een bron (FLAC-/WAV-bestanden, één nummer per bestand, of een .cue-bestand), vul de informatie in — met MusicBrainz als je wilt —, geef het schijfnummer en het totale aantal schijven op en kies waar je wilt bewaren. De audio wordt gecomprimeerd met FLAC niveau 8 en tijdens het coderen gecontroleerd; daarna wordt de hele image opnieuw gelezen en gecontroleerd.</p>
+<h3>MISO-images</h3>
+<p>Een MISO-image is de MP3-tegenhanger van een FISO-image: één bestand per disc, met dezelfde discindeling, pre-gaps, indexen, hoezen en metadata. MP3-bestanden worden ongewijzigd opgeslagen; FLAC, WAV, BIN/CUE en audio-cd’s worden met LAME gecodeerd (standaard 320 kbit/s constant). Vertraging en opvulling van de encoder worden vastgelegd, zodat nummers naadloos op elkaar aansluiten. „Omzetten naar MISO” maakt een MP3-versie van een geopende FISO-image en laat de FISO-image ongemoeid. Andersom wordt niet aangeboden: MP3-audio kan niet opnieuw verliesloos worden.</p>
 <h3>Albums met meerdere schijven</h3>
-<p>Eén image is één fysieke schijf. Gebruik voor schijf 2 ‘Koppelen aan een bestaande schijf’ en kies de image van schijf 1: het album deelt dan dezelfde identificatie en FISO Explorer groepeert de schijven in dezelfde map.</p>
+<p>Eén image is één fysieke schijf. Gebruik voor schijf 2 ‘Koppelen aan een bestaande schijf’ en kies de image van schijf 1: het album deelt dan dezelfde identificatie en FISO & MISO Explorer groepeert de schijven in dezelfde map.</p>
 <h3>De drie integriteitstoestanden</h3>
 <p><b>Geldig bestand</b>: de structuur is conform. <b>Audio intact</b>: de gedecodeerde audio komt exact overeen met de opgeslagen vingerafdrukken. <b>Geverifieerde rip</b>: de inhoud is vergeleken met een externe referentie. Deze toestanden zijn onafhankelijk van elkaar.</p>
 <h3>Pregaps</h3>
 <p>De pregap (INDEX 00) van een nummer wordt aan het einde van het vorige nummer bewaard, zoals op de tijdlijn van de schijf. Overgangen blijven naadloos en elk nummer kan zonder hercodering als FLAC worden geëxporteerd.</p>
 <h3>Een audio-cd uitlezen</h3>
-<p>Kies bij ‘Maken’ voor ‘Audio-cd’. FISO Explorer leest de inhoudsopgave, de CD-Text en de ISRC- en MCN-codes en raadpleegt daarna MusicBrainz. De veilige modus leest elke sector opnieuw tot twee identieke leesresultaten zijn verkregen; sectoren die twijfelachtig blijven, worden in het rapport vermeld en nooit verborgen. Stel de leesoffset van je station in (knop ‘Opzoeken in AccurateRip’) zodat de AccurateRip-controle mogelijk is.</p>
+<p>Kies bij ‘Maken’ voor ‘Audio-cd’. FISO & MISO Explorer leest de inhoudsopgave, de CD-Text en de ISRC- en MCN-codes en raadpleegt daarna MusicBrainz. De veilige modus leest elke sector opnieuw tot twee identieke leesresultaten zijn verkregen; sectoren die twijfelachtig blijven, worden in het rapport vermeld en nooit verborgen. Stel de leesoffset van je station in (knop ‘Opzoeken in AccurateRip’) zodat de AccurateRip-controle mogelijk is.</p>
 <h3>Een cd branden</h3>
-<p>Een FISO-image is een archief: het bewaart de audio precies zoals die is gemaakt, inclusief hoge resolutie. Om een cd te branden gebruik je ‘Omzetten naar brandbare audio-cd-image’: FISO Explorer maakt een BIN/CUE-image in audio-cd-formaat (nummers op cd-sectoren geplaatst, omzetting alleen als je die accepteert), die je daarna met je gewone brandprogramma in Disc-at-Once-modus (DAO) brandt. Titels, pregaps, indexen, ISRC en MCN worden in het CUE-bestand opgenomen; de FISO-image wordt nooit gewijzigd.</p>
+<p>Een FISO-image is een archief: het bewaart de audio precies zoals die is gemaakt, inclusief hoge resolutie. Om een cd te branden gebruik je ‘Omzetten naar brandbare audio-cd-image’: FISO & MISO Explorer maakt een BIN/CUE-image in audio-cd-formaat (nummers op cd-sectoren geplaatst, omzetting alleen als je die accepteert), die je daarna met je gewone brandprogramma in Disc-at-Once-modus (DAO) brandt. Titels, pregaps, indexen, ISRC en MCN worden in het CUE-bestand opgenomen; de FISO-image wordt nooit gewijzigd.</p>
 <h3>Pictogrammen in Finder</h3>
-<p>FISO Explorer installeert een Quick Look-extensie: .fiso-bestanden tonen de voorkant van de hoes van hun album. Verschijnen de pictogrammen niet, klik dan in de Instellingen op ‘Pictogrammen opnieuw activeren’ en open het Finder-venster opnieuw. Als de app is gedownload, kan macOS de extensie blokkeren zolang de app als ‘gedownload’ is gemarkeerd: voer in Terminal <code>xattr -dr com.apple.quarantine "/Applications/FISO Explorer.app"</code> uit, start FISO Explorer opnieuw en activeer de pictogrammen opnieuw.</p>`;
+<p>FISO & MISO Explorer installeert een Quick Look-extensie: .fiso-bestanden tonen de voorkant van de hoes van hun album. Verschijnen de pictogrammen niet, klik dan in de Instellingen op ‘Pictogrammen opnieuw activeren’ en open het Finder-venster opnieuw. Als de app is gedownload, kan macOS de extensie blokkeren zolang de app als ‘gedownload’ is gemarkeerd: voer in Terminal <code>xattr -dr com.apple.quarantine "/Applications/FISO & MISO Explorer.app"</code> uit, start FISO & MISO Explorer opnieuw en activeer de pictogrammen opnieuw.</p>`;
