@@ -1,9 +1,9 @@
 // Image creation (files, CUE sheets, raw PCM with explicit layout) — SPDX-License-Identifier: Apache-2.0
 #include "internal.h"
+#include "lame_api.h"
 
 #include <FLAC/metadata.h>
 #include <FLAC/stream_encoder.h>
-#include <lame.h>
 
 #include <algorithm>
 #include <cctype>
@@ -632,9 +632,10 @@ bool passthroughSegment(ContainerWriter &w, const Src &s, const Timeline &tl, Ha
 
 // ---------------------------------------------------------------- MP3 encode / copy into a MISO image
 struct LameGuard {
-    lame_global_flags *g = lame_init();
+    const LameApi &api = lameApi();
+    lame_global_flags *g = api.init();
     ~LameGuard() {
-        if (g) lame_close(g);
+        if (g) api.close(g);
     }
 };
 
@@ -647,20 +648,20 @@ uint64_t encodeMp3Segment(ContainerWriter &w, const Timeline &tl, uint64_t start
         fail(FISO_E_UNSUPPORTED, "[multichannel] MP3 is mono or stereo; this audio has " + std::to_string(tl.ch) + " channels");
     LameGuard g;
     if (!g.g) fail(FISO_E_INTERNAL, "out of memory");
-    lame_set_in_samplerate(g.g, (int)tl.rate);
-    lame_set_out_samplerate(g.g, (int)out_rate);
-    lame_set_num_channels(g.g, (int)tl.ch);
-    lame_set_mode(g.g, tl.ch == 1 ? MONO : JOINT_STEREO);
-    lame_set_quality(g.g, 2);  // high quality psychoacoustics (lame -h)
-    lame_set_bWriteVbrTag(g.g, 1);
+    g.api.set_in_samplerate(g.g, (int)tl.rate);
+    g.api.set_out_samplerate(g.g, (int)out_rate);
+    g.api.set_num_channels(g.g, (int)tl.ch);
+    g.api.set_mode(g.g, tl.ch == 1 ? MONO : JOINT_STEREO);
+    g.api.set_quality(g.g, 2);  // high quality psychoacoustics (lame -h)
+    g.api.set_bWriteVbrTag(g.g, 1);
     if (mp.mode == "vbr") {
-        lame_set_VBR(g.g, vbr_mtrh);
-        lame_set_VBR_quality(g.g, (float)mp.quality);
+        g.api.set_VBR(g.g, vbr_mtrh);
+        g.api.set_VBR_quality(g.g, (float)mp.quality);
     } else {
-        lame_set_VBR(g.g, vbr_off);
-        lame_set_brate(g.g, mp.bitrate);
+        g.api.set_VBR(g.g, vbr_off);
+        g.api.set_brate(g.g, mp.bitrate);
     }
-    if (lame_init_params(g.g) < 0) fail(FISO_E_MP3, "cannot initialise the MP3 encoder with these settings");
+    if (g.api.init_params(g.g) < 0) fail(FISO_E_MP3, "cannot initialise the MP3 encoder with these settings");
 
     w.begin("MPEG", kChunkCritical);
     File &o = w.file();
@@ -680,19 +681,19 @@ uint64_t encodeMp3Segment(ContainerWriter &w, const Timeline &tl, uint64_t start
             l[i] = (int)((uint32_t)buf[i * tl.ch] << shift);
             r[i] = tl.ch == 2 ? (int)((uint32_t)buf[i * tl.ch + 1] << shift) : l[i];
         }
-        int k = lame_encode_buffer_int(g.g, l.data(), tl.ch == 2 ? r.data() : nullptr, (int)n, mp3.data(), (int)mp3.size());
+        int k = g.api.encode_buffer_int(g.g, l.data(), tl.ch == 2 ? r.data() : nullptr, (int)n, mp3.data(), (int)mp3.size());
         if (k < 0) fail(FISO_E_MP3, "MP3 encoder error " + std::to_string(k));
         o.write(mp3.data(), (size_t)k);
         left -= n;
         done += n;
         prog("encode", done, all);
     }
-    int k = lame_encode_flush(g.g, mp3.data(), (int)mp3.size());
+    int k = g.api.encode_flush(g.g, mp3.data(), (int)mp3.size());
     if (k < 0) fail(FISO_E_MP3, "MP3 encoder error " + std::to_string(k));
     o.write(mp3.data(), (size_t)k);
     // the LAME header frame, written first as a placeholder, now carries the gapless information
     std::vector<unsigned char> tag(8192);
-    size_t tn = lame_get_lametag_frame(g.g, tag.data(), tag.size());
+    size_t tn = g.api.get_lametag_frame(g.g, tag.data(), tag.size());
     uint64_t endpos = o.size();
     if (tn > 0) {
         o.seek(base);

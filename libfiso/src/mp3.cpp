@@ -4,12 +4,11 @@
 #define MINIMP3_IMPLEMENTATION
 #include "minimp3.h"
 
-#include <lame.h>
-
 #include <algorithm>
 #include <cstring>
 
 #include "internal.h"
+#include "lame_api.h"
 
 namespace fiso {
 
@@ -319,7 +318,7 @@ json Mp3Settings::toJson() const {
 }
 
 std::string lameVersion() {
-    return std::string("LAME ") + get_lame_version();
+    return std::string("LAME ") + lameApi().get_version();
 }
 
 // ------------------------------------------------------------------ ID3v2.4 tags for exported tracks

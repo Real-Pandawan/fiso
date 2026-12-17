@@ -60,8 +60,8 @@ endif()
 
 include(cmake/lame.cmake)
 
-# The fiso tool, the tests and the LAME library are written to one folder (bin/) so that the
-# programs find the library next to them on every system.
+# The fiso tool, the tests and the LAME library are written to one folder (bin/): the programs
+# load the library from their own folder when they encode MP3.
 set(FISO_BIN_DIR ${CMAKE_BINARY_DIR}/bin)
 
 add_subdirectory(libfiso)
