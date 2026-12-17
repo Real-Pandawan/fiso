@@ -22,10 +22,20 @@ static json trackMeta(const json &meta, int number) {
 json infoJson(Image &img) {
     const Layout &L = img.layout;
     json j;
+    j["format"] = formatName(img.codec());
     j["format_version"] = std::to_string(img.vmajor) + "." + std::to_string(img.vminor);
     j["file"] = img.path;
-    j["audio"] = {{"codec", "FLAC"},          {"sample_rate", L.rate},    {"channels", L.channels},
-                  {"bits_per_sample", L.bps}, {"total_samples", L.total}, {"duration_seconds", (double)L.total / L.rate}};
+    j["audio"] = {{"codec", img.codec() == Codec::Mp3 ? "MP3" : "FLAC"},
+                  {"sample_rate", L.rate},
+                  {"channels", L.channels},
+                  {"bits_per_sample", L.bps},
+                  {"total_samples", L.total},
+                  {"duration_seconds", (double)L.total / L.rate}};
+    uint64_t audio_bytes = 0;
+    for (auto &s : L.segments) audio_bytes += img.chunks[s.chunk_index].length;
+    j["audio"]["bitrate_kbps"] = L.total ? (uint32_t)((double)audio_bytes * 8 / ((double)L.total / L.rate) / 1000 + 0.5) : 0;
+    if (img.meta.contains("provenance") && img.meta["provenance"].contains("encoding"))
+        j["audio"]["encoding"] = img.meta["provenance"]["encoding"];
     j["cdda"] = L.cdda();
     j["htoa"] = bool(L.flags & LF_HTOA);
     j["physical_source"] = bool(L.flags & LF_PHYSICAL);
@@ -116,6 +126,7 @@ json verifyImage(const std::string &path, bool deep, const Progress &prog) {
         rep["verified_rip"] = vr;
         return rep;
     }
+    rep["format"] = formatName(img->codec());
     rep["format_version"] = std::to_string(img->vmajor) + "." + std::to_string(img->vminor);
     for (auto &w : img->warnings) vf["warnings"].push_back(w);
     uint64_t work = 0, done = 0;
@@ -123,6 +134,7 @@ json verifyImage(const std::string &path, bool deep, const Progress &prog) {
     if (deep) work += img->layout.total;
     // every chunk hash
     std::vector<uint8_t> buf(1 << 20);
+    std::vector<Hash> actual(img->chunks.size());  // SHA-256 of the data as it is on disk
     for (size_t i = 0; i < img->chunks.size(); i++) {
         auto &c = img->chunks[i];
         Sha256 h;
@@ -137,7 +149,8 @@ json verifyImage(const std::string &path, bool deep, const Progress &prog) {
             done += n;
             prog("verify", done, work);
         }
-        if (h.finish() != c.sha)
+        actual[i] = h.finish();
+        if (actual[i] != c.sha)
             vf["errors"].push_back("chunk " + std::to_string(i) + " (" + c.type + "): SHA-256 mismatch");
         else if (c.type == "PICT") {
             try {
@@ -159,8 +172,37 @@ json verifyImage(const std::string &path, bool deep, const Progress &prog) {
         for (auto &s : L.segments) {
             json sj = {{"kind", s.kind == 0 ? "htoa" : "track"}, {"track", s.track}};
             auto &c = img->chunks[s.chunk_index];
+            if (img->codec() == Codec::Mp3) {
+                // MISO: MP3 decoders differ in their last bits, so the stored data is what is hashed;
+                // every frame must also decode, to the declared length.
+                try {
+                    bool sha = actual[s.chunk_index] == s.sha;
+                    tl.update(s.sha.data(), s.sha.size());
+                    auto d = img->openSegment(s);
+                    uint64_t left = s.length;
+                    while (left) {
+                        size_t n = (size_t)std::min<uint64_t>(left, 16384);
+                        if (d->read(pcm.data(), n) != n) fail(FISO_E_INTEGRITY, "stream shorter than declared");
+                        left -= n;
+                        done += n;
+                        prog("verify", done, work);
+                    }
+                    sj["mp3_frames_ok"] = true;
+                    sj["stream_sha256_ok"] = sha;
+                    if (!sha) ia["errors"].push_back("segment " + std::to_string(s.track) + ": MPEG data SHA-256 mismatch");
+                    all_ok = all_ok && sha;
+                } catch (const Error &e) {
+                    if (e.code == FISO_E_CANCELLED) throw;
+                    sj["error"] = e.what();
+                    sj["mp3_frames_ok"] = false;
+                    ia["errors"].push_back("segment " + std::to_string(s.track) + ": " + e.what());
+                    all_ok = false;
+                }
+                ia["segments"].push_back(sj);
+                continue;
+            }
             try {
-                SegmentDecoder d(img->file(), c.offset, c.length);
+                FlacDecoder d(img->file(), c.offset, c.length);
                 if (d.rate() != L.rate || d.channels() != L.channels || d.bps() != L.bps)
                     fail(FISO_E_FORMAT, "STREAMINFO format differs from LAYT");
                 if (d.totalSamples() != s.length) fail(FISO_E_FORMAT, "STREAMINFO length differs from LAYT");
@@ -199,7 +241,8 @@ json verifyImage(const std::string &path, bool deep, const Progress &prog) {
         }
         bool tok = all_ok && tl.finish() == L.timeline_sha;
         ia["timeline_sha256_ok"] = tok;
-        if (all_ok && !tok) ia["errors"].push_back("timeline PCM SHA-256 mismatch");
+        ia["method"] = img->codec() == Codec::Mp3 ? "mp3_frames_sha256" : "flac_md5_pcm_sha256";
+        if (all_ok && !tok) ia["errors"].push_back("timeline SHA-256 mismatch");
         ia["ok"] = all_ok && tok;
     }
     const json &prov = img->meta.contains("provenance") ? img->meta["provenance"] : json::object();
@@ -235,7 +278,7 @@ void editImage(const std::string &path, const json &edit, const std::string &out
 
     std::string target = out_path.empty() ? path : out_path;
     bool overwrite = out_path.empty() ? true : edit.value("overwrite", false);
-    ContainerWriter w(target, overwrite);
+    ContainerWriter w(target, overwrite, img->codec());
     std::map<uint32_t, uint32_t> remap;
     for (size_t i = 0; i < img->chunks.size(); i++) {
         auto &c = img->chunks[i];
@@ -638,7 +681,11 @@ static json extractFromImage(const std::string &path, const json &opts, const Pr
     json files = json::array(), warnings = json::array();
     uint64_t done = 0;
 
-    if (fmt == "flac" || fmt == "wav") {
+    if (fmt == "flac" && img->codec() == Codec::Mp3)
+        fail(FISO_E_UNSUPPORTED, "[lossy_source] a MISO image holds MP3 audio: extract MP3 or WAV tracks");
+    if (fmt == "mp3" && img->codec() == Codec::Flac)
+        fail(FISO_E_UNSUPPORTED, "[needs_miso] convert the FISO image to a MISO image to get MP3 tracks");
+    if (fmt == "flac" || fmt == "wav" || fmt == "mp3") {
         std::vector<const SegmentRec *> segs;
         for (auto &s : L.segments)
             if ((s.kind == 1 && sel.count(s.track)) || (s.kind == 0 && htoa)) segs.push_back(&s);
@@ -660,8 +707,8 @@ static json extractFromImage(const std::string &path, const json &opts, const Pr
         }
         for (size_t i = 0; i < segs.size(); i++) {
             auto *s = segs[i];
-            if (fmt == "flac") {
-                auto bytes = flacWithTags(*img, *s, true);
+            if (fmt == "flac" || fmt == "mp3") {
+                auto bytes = fmt == "mp3" ? mp3WithTags(*img, *s, true) : flacWithTags(*img, *s, true);
                 writeAtomic(names[i], [&](File &f) { f.write(bytes.data(), bytes.size()); }, overwrite);
                 done += img->chunks[s->chunk_index].length;
                 prog("extract", done, all);
@@ -718,7 +765,7 @@ static json extractFromImage(const std::string &path, const json &opts, const Pr
         writeAtomic(name, [&](File &f) { f.write(s.data(), s.size()); }, overwrite);
         return {{"files", {name}}, {"warnings", warnings}};
     }
-    fail(FISO_E_ARG, "unknown extraction format '" + fmt + "' (flac, wav, bin-cue, cover, meta)");
+    fail(FISO_E_ARG, "unknown extraction format '" + fmt + "' (flac, mp3, wav, bin-cue, cover, meta)");
 }
 
 // ------------------------------------------------------------------ group

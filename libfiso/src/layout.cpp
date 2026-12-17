@@ -58,7 +58,8 @@ std::vector<uint8_t> serializeLayout(const Layout &l) {
         put64(v, s.start);
         put64(v, s.length);
         v.insert(v.end(), s.sha.begin(), s.sha.end());
-        put64(v, 0);
+        put32(v, s.skip);  // MISO: decoder skip; always 0 in FISO images
+        put32(v, 0);
     }
     for (auto &t : l.toc) {
         v.push_back(t.track);
@@ -89,9 +90,10 @@ bool computeCddaFlag(const Layout &l) {
     return true;
 }
 
-Layout parseLayout(const uint8_t *p, size_t n) {
+Layout parseLayout(const uint8_t *p, size_t n, Codec codec) {
     if (n < 128) bad("chunk too small");
     Layout l;
+    l.codec = codec;
     if (get16(p) != 1) fail(FISO_E_UNSUPPORTED, "LAYT: unsupported layout version");
     l.flags = get16(p + 2);
     l.rate = get32(p + 4);
@@ -137,6 +139,7 @@ Layout parseLayout(const uint8_t *p, size_t n) {
         s.start = get64(q + 8);
         s.length = get64(q + 16);
         memcpy(s.sha.data(), q + 24, 32);
+        s.skip = get32(q + 56);
         l.segments.push_back(s);
     }
     for (uint32_t i = 0; i < cc; i++, q += 16) {
@@ -214,6 +217,14 @@ Layout parseLayout(const uint8_t *p, size_t n) {
     if (htoa != (sc == tc + 1)) bad("HTOA segment missing or unexpected");
     if (htoa != bool(l.flags & LF_HTOA)) bad("HTOA flag inconsistent");
     if ((l.flags & LF_CDDA) && !computeCddaFlag(l)) bad("CDDA flag set but layout is not CD-DA conformant");
+    if (codec == Codec::Mp3) {
+        // MISO: decoded MP3 is 16-bit PCM, mono or stereo; never a CD-DA image as it is
+        if (l.bps != 16 || l.channels > 2) bad("MISO audio must be 16-bit mono or stereo");
+        if (l.flags & LF_CDDA) bad("the CDDA flag is not allowed in a MISO image");
+    } else {
+        for (auto &sg : l.segments)
+            if (sg.skip) bad("decoder skip set in a FISO segment");
+    }
     return l;
 }
 

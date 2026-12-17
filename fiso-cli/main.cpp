@@ -102,21 +102,26 @@ static std::string readFile(const std::string &path) {
 
 static void usage() {
     puts("fiso " FISO_LIB_VERSION
-         " — FISO Open Audio Disc Format tool\n"
+         " — FISO (lossless FLAC) and MISO (MP3) audio disc image tool\n"
+         "\n"
+         "IMAGE is a .fiso or a .miso file; the extension of OUT chooses the format of a new image.\n"
          "\n"
          "usage:\n"
          "  fiso info    IMAGE [--json]\n"
          "  fiso verify  IMAGE [--quick] [--json]\n"
-         "  fiso extract IMAGE --format flac|wav|cover|meta [--out DIR]\n"
+         "  fiso extract IMAGE --format flac|mp3|wav|cover|meta [--out DIR]   (flac from FISO, mp3 from MISO)\n"
          "                    [--tracks 1,3-5] [--template \"{track:02} - {title}\"] [--include-htoa] [--overwrite]\n"
          "  fiso extract IMAGE --format bin-cue [--convert] [--out DIR] [--overwrite]\n"
          "                    (BIN/CUE for burning software; track starts moved to CD sectors if needed;\n"
          "                     --convert accepts a conversion to 44.1 kHz / 16 bit / stereo; IMAGE is not modified)\n"
-         "  fiso create  OUT.fiso (--from-cue FILE.cue | --from-files A.flac B.wav ... | --plan PLAN.json)\n"
+         "  fiso create  OUT.fiso|OUT.miso (--from-cue FILE.cue | --from-files A.flac B.mp3 ... | --plan PLAN.json)\n"
          "                    [--meta META.json] [--album T] [--artist A] [--date D] [--genre G]\n"
          "                    [--disc N] [--disc-total M] [--disc-subtitle S] [--group-id UUID]\n"
-         "                    [--front IMG] [--back IMG] [--compression 0-8] [--reencode]\n"
-         "                    [--no-verify] [--overwrite]\n"
+         "                    [--front IMG] [--back IMG] [--no-verify] [--overwrite]\n"
+         "                    FISO: [--compression 0-8] [--reencode]   (MP3 files are refused: FISO is lossless)\n"
+         "                    MISO: [--mp3 320|256|224|192|160|128|v0…v9]   (default 320 kbps CBR;\n"
+         "                          MP3 files are stored without re-encoding, other audio is encoded)\n"
+         "  fiso convert IMAGE.fiso OUT.miso [--mp3 320|…|v0] [--overwrite]   (FISO to MISO; the reverse is refused)\n"
          "  fiso meta get IMAGE\n"
          "  fiso meta set IMAGE [--json META.json] [--album T] [--artist A] [--date D] [--genre G]\n"
          "                    [--disc N] [--disc-total M] [--disc-subtitle S] [--title N=TEXT]\n"
@@ -127,17 +132,18 @@ static void usage() {
          "  fiso accuraterip IMAGE [--db dBAR.bin] [--mark] [--json]\n"
          "  fiso thumbnail IMAGE OUT   (front cover, for desktop thumbnailers)\n"
          "\n"
-         "CD drives (macOS):\n"
+         "CD drives (macOS, Windows, Linux):\n"
          "  fiso drives  [--json]\n"
          "  fiso cd-info [--device ID] [--json]\n"
-         "  fiso rip     OUT.fiso [--options OPTS.json] [--device ID] [--fast] [--offset SAMPLES] [--retries N] [--no-pregaps] "
+         "  fiso rip     OUT.fiso|OUT.miso [--mp3 320|…|v0] [--options OPTS.json] [--device ID] [--fast] [--offset SAMPLES] "
+         "[--retries N] [--no-pregaps] "
          "[--no-htoa]\n"
          "               [--meta META.json] [--album T] [--artist A] [--disc N] [--disc-total M] [--front IMG] [--overwrite]\n"
          "  fiso eject   [--device ID]\n"
          "\n"
          "common: --progress-json  machine-readable progress/errors on stderr\n"
          "exit codes: 0 ok, 1 usage, 2 I/O, 3 invalid format, 4 integrity failure, 5 unsupported,\n"
-         "            6 output exists, 7 cancelled, 8 FLAC error, 9 internal");
+         "            6 output exists, 7 cancelled, 8 FLAC error, 9 internal, 10 MP3 error");
 }
 
 struct Args {
@@ -188,6 +194,21 @@ static bool parseArgs(int argc, char **argv, int start, Args &a) {
     }
     g_progress_json = a.has("--progress-json");
     return true;
+}
+
+// A new image is a MISO image when its name ends in .miso.
+static bool isMisoPath(const std::string &p) {
+    if (p.size() < 5) return false;
+    std::string e = p.substr(p.size() - 5);
+    for (auto &c : e) c = (char)tolower((unsigned char)c);
+    return e == ".miso";
+}
+
+// --mp3 320 (CBR kbps) or --mp3 v0 (VBR quality)
+static json mp3Option(const Args &a) {
+    std::string v = a.get("--mp3", "320");
+    if (!v.empty() && (v[0] == 'v' || v[0] == 'V')) return {{"mode", "vbr"}, {"quality", atoi(v.c_str() + 1)}};
+    return {{"mode", "cbr"}, {"bitrate", atoi(v.c_str())}};
 }
 
 static std::vector<int> parseTracks(const std::string &s) {
@@ -269,16 +290,23 @@ static int cmdInfo(const Args &a) {
     printf("Disc         : %d / %d%s\n", m["disc"].value("number", 1), m["disc"].value("total", 1),
            m["disc"].contains("subtitle") ? (" — " + m["disc"]["subtitle"].get<std::string>()).c_str() : "");
     auto &au = j["audio"];
-    printf("Audio        : FLAC, %u Hz, %u bit, %u ch, %s\n", au["sample_rate"].get<unsigned>(),
-           au["bits_per_sample"].get<unsigned>(), au["channels"].get<unsigned>(), fmtDur(au["duration_seconds"]).c_str());
-    printf("CD-DA        : %s%s\n", j["cdda"].get<bool>() ? "yes" : "no",
-           j["htoa"].get<bool>() ? ", hidden track one audio" : "");
+    bool miso = j.value("format", "FISO") == "MISO";
+    printf("Format       : %s %s\n", j.value("format", "FISO").c_str(), j["format_version"].get<std::string>().c_str());
+    if (miso)
+        printf("Audio        : MP3, %u Hz, %u ch, %u kbps on average, %s\n", au["sample_rate"].get<unsigned>(),
+               au["channels"].get<unsigned>(), au["bitrate_kbps"].get<unsigned>(), fmtDur(au["duration_seconds"]).c_str());
+    else
+        printf("Audio        : FLAC, %u Hz, %u bit, %u ch, %s\n", au["sample_rate"].get<unsigned>(),
+               au["bits_per_sample"].get<unsigned>(), au["channels"].get<unsigned>(), fmtDur(au["duration_seconds"]).c_str());
+    if (!miso)
+        printf("CD-DA        : %s%s\n", j["cdda"].get<bool>() ? "yes" : "no",
+               j["htoa"].get<bool>() ? ", hidden track one audio" : "");
     auto &sz = j["sizes"];
     printf("Size         : %.1f MB (PCM %.1f MB, %.1f %%)\n", sz["file_bytes"].get<double>() / 1e6,
            sz["pcm_bytes"].get<double>() / 1e6, sz["ratio"].get<double>() * 100);
     if (j.contains("musicbrainz_disc_id")) printf("MB disc id   : %s\n", j["musicbrainz_disc_id"].get<std::string>().c_str());
     printf("Pictures     : %zu\n", j["pictures"].size());
-    printf("\n  #  %-40s %8s %8s %10s\n", "Title", "Length", "Pregap", "FLAC");
+    printf("\n  #  %-40s %8s %8s %10s\n", "Title", "Length", "Pregap", miso ? "MP3" : "FLAC");
     for (auto &t : j["tracks"]) {
         std::string title = t.value("title", "");
         if (title.empty()) title = "(untitled)";
@@ -311,7 +339,9 @@ static int cmdVerify(const Args &a) {
     else {
         printf("Valid file   : %s\n", vf ? "yes" : "NO");
         for (auto &e : j["valid_file"]["errors"]) printf("  - %s\n", e.get<std::string>().c_str());
-        printf("Intact audio : %s\n", !ia_checked ? "not checked (--quick)" : ia ? "yes (FLAC MD5 + PCM SHA-256)" : "NO");
+        const char *how = j.value("format", "FISO") == "MISO" ? "yes (every MP3 frame decodes, SHA-256 of the MP3 data)"
+                                                              : "yes (FLAC MD5 + PCM SHA-256)";
+        printf("Intact audio : %s\n", !ia_checked ? "not checked (--quick)" : ia ? how : "NO");
         for (auto &e : j["intact_audio"]["errors"]) printf("  - %s\n", e.get<std::string>().c_str());
         printf("Verified rip : %s\n", j["verified_rip"]["state"] == "verified"
                                           ? ("yes — " + j["verified_rip"]["method"].get<std::string>()).c_str()
@@ -363,6 +393,10 @@ static int cmdCreate(const Args &a) {
         plan["source"] = {{"kind", "cue"}, {"path", a.get("--from-cue")}};
     else if (a.has("--from-files"))
         plan["source"] = {{"kind", "files"}, {"files", a.files}};
+    else if (a.has("--from-image"))
+        plan["source"] = {{"kind", "fiso"}, {"path", a.get("--from-image")}};
+    if (!plan.contains("format")) plan["format"] = isMisoPath(plan["output"].get<std::string>()) ? "miso" : "fiso";
+    if (plan["format"] == "miso" && !plan.contains("mp3")) plan["mp3"] = mp3Option(a);
     if (!plan.contains("source")) {
         usage();
         return 1;
@@ -394,14 +428,19 @@ static int cmdCreate(const Args &a) {
     } else {
         printf("Created      : %s\n", j["output"].get<std::string>().c_str());
         printf("Tracks       : %d, %s\n", j["tracks"].get<int>(), fmtDur(j["duration_seconds"]).c_str());
+        bool miso = j.value("format", "FISO") == "MISO";
         printf("PCM size     : %.1f MB\n", j["pcm_bytes"].get<double>() / 1e6);
-        printf("FISO size    : %.1f MB (%.1f %% of PCM)\n", j["fiso_bytes"].get<double>() / 1e6, j["ratio"].get<double>() * 100);
-        printf("CD-DA        : %s\n", j["cdda"].get<bool>() ? "yes" : "no");
-        if (!j["flac_passthrough_tracks"].empty())
-            printf("FLAC copied  : %zu track(s) stored without re-encoding\n", j["flac_passthrough_tracks"].size());
-        else
-            printf("Encoding     : every track encoded with %s, level %d\n", j["encoding"]["encoder"].get<std::string>().c_str(),
-                   j["encoding"]["compression"].get<int>());
+        printf("%s size    : %.1f MB (%.1f %% of PCM)\n", miso ? "MISO" : "FISO", j["image_bytes"].get<double>() / 1e6,
+               j["ratio"].get<double>() * 100);
+        if (!miso) printf("CD-DA        : %s\n", j["cdda"].get<bool>() ? "yes" : "no");
+        const json &enc = j["encoding"];
+        std::string how = !miso                               ? "level " + std::to_string(enc.value("compression", 8))
+                          : enc.value("mode", "cbr") == "vbr" ? "VBR V" + std::to_string(enc.value("quality", 0))
+                                                              : std::to_string(enc.value("bitrate", 320)) + " kbps CBR";
+        if (!j["copied_tracks"].empty())
+            printf("Copied       : %zu track(s) stored without re-encoding\n", j["copied_tracks"].size());
+        if (j["copied_tracks"].size() < j["tracks"].get<size_t>())
+            printf("Encoding     : %s, %s\n", enc["encoder"].get<std::string>().c_str(), how.c_str());
         if (j.contains("verify"))
             printf("Verification : %s\n",
                    j["verify"]["valid_file"]["ok"].get<bool>() && j["verify"]["intact_audio"]["ok"] == true ? "OK" : "FAILED");
@@ -561,6 +600,10 @@ static int cmdRip(const Args &a) {
               {"read_htoa", !a.has("--no-htoa")}};
     if (a.has("--retries")) o["retries"] = atoi(a.get("--retries").c_str());
     if (a.has("--compression")) o["compression"] = atoi(a.get("--compression").c_str());
+    if (isMisoPath(a.pos[0])) {
+        o["format"] = "miso";
+        o["mp3"] = mp3Option(a);
+    }
     json m = json::object();
     if (a.has("--options")) {  // complete options document (see fiso_cd_rip)
         json f = json::parse(readFile(a.get("--options")), nullptr, false);
@@ -799,6 +842,16 @@ int main(int argc, char **argv) {
         if (cmd == "verify") return cmdVerify(a);
         if (cmd == "extract") return cmdExtract(a);
         if (cmd == "create") return cmdCreate(a);
+        if (cmd == "convert") {  // fiso convert IN OUT == fiso create OUT --from-image IN
+            if (a.pos.size() != 2) {
+                usage();
+                return 1;
+            }
+            Args c = a;
+            c.pos = {a.pos[1]};
+            c.opt.push_back({"--from-image", a.pos[0]});
+            return cmdCreate(c);
+        }
         if (cmd == "meta") return cmdMeta(a);
         if (cmd == "group") return cmdGroup(a);
         if (cmd == "discid") return cmdDiscid(a);

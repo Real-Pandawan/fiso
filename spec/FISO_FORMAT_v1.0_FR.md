@@ -20,6 +20,8 @@ FISO n'est **pas** une archive ZIP ni une image ISO 9660, et ne conserve ni les 
 
 Les pistes de données des disques mixtes / CD-Extra **ne sont pas stockées** en v1.0. Leur existence est inscrite dans la table TOC (§5.6), afin qu'un lecteur sache que l'image n'est pas une copie complète du disque.
 
+**MISO.** Le même conteneur avec un audio MP3 est décrit dans [MISO_FORMAT_v1.0_FR.md](MISO_FORMAT_v1.0_FR.md). FISO est l'archive sans perte ; une image MISO n'est jamais reconvertie en FISO.
+
 **Nom.** « FISO » signifie *Flac ISO* : un fichier qui contient un disque entier, comme une image ISO, avec l'audio en FLAC. Malgré son nom, une image FISO n'est pas un système de fichiers ISO 9660.
 
 ## 2. Conventions

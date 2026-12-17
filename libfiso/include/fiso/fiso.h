@@ -1,6 +1,7 @@
 /*
- * libfiso — reference implementation of the FISO Open Audio Disc Format v1.0
- * Copyright 2026 Anthony Gentil (Retro-Spare) and contributors
+ * libfiso — reference implementation of the FISO (lossless, FLAC) and MISO (MP3)
+ * Open Audio Disc Image formats v1.0
+ * Copyright 2026 Rillettes Studio and contributors
  * SPDX-License-Identifier: Apache-2.0
  *
  * Stable C API. All strings are UTF-8. Every function returning `char*` hands
@@ -31,7 +32,9 @@ extern "C" {
 
 #define FISO_FORMAT_VERSION_MAJOR 1
 #define FISO_FORMAT_VERSION_MINOR 0
-#define FISO_LIB_VERSION "1.2.0"
+#define MISO_FORMAT_VERSION_MAJOR 1
+#define MISO_FORMAT_VERSION_MINOR 0
+#define FISO_LIB_VERSION "2.0.0"
 
 /* Error / status codes. Also used as process exit codes by the `fiso` tool. */
 typedef enum fiso_status {
@@ -44,7 +47,8 @@ typedef enum fiso_status {
     FISO_E_EXISTS = 6,      /* output exists and overwrite not set */
     FISO_E_CANCELLED = 7,   /* cancelled by the progress callback  */
     FISO_E_FLAC = 8,        /* libFLAC encoder/decoder failure     */
-    FISO_E_INTERNAL = 9
+    FISO_E_INTERNAL = 9,
+    FISO_E_MP3 = 10 /* MP3 encoder/decoder failure          */
 } fiso_status;
 
 typedef struct fiso_image fiso_image;
@@ -64,6 +68,9 @@ FISO_API const char *fiso_last_error(void);
 
 FISO_API int fiso_open(const char *path, fiso_image **out);
 FISO_API void fiso_close(fiso_image *img);
+
+/* Every function below works on FISO and MISO images alike; "format" in the JSON
+ * results says which one ("FISO" or "MISO"). */
 
 /* JSON description: format, layout (tracks, indexes, segments, toc),
  * metadata, pictures, sizes, MusicBrainz disc id. */
@@ -94,7 +101,10 @@ FISO_API int fiso_verify(const char *path, int deep, fiso_progress_fn cb, void *
 
 /* ---- Creation --------------------------------------------------------- */
 
-/* Creates an image from a JSON plan (see docs/DEVELOPERS.md). */
+/* Creates an image from a JSON plan (see docs/DEVELOPERS.md). "format":"fiso" (default)
+ * writes a lossless FISO image; "format":"miso" writes an MP3 MISO image, with
+ * "mp3":{"mode":"cbr","bitrate":320} (or {"mode":"vbr","quality":0}). MP3 files are
+ * stored in MISO images without re-encoding; they are refused in FISO images. */
 FISO_API int fiso_create(const char *plan_json, fiso_progress_fn cb, void *user, char **report_json);
 
 /* ---- Editing ---------------------------------------------------------- */
@@ -107,7 +117,7 @@ FISO_API int fiso_edit(const char *path, const char *edit_json, const char *out_
 
 /* ---- Extraction ------------------------------------------------------- */
 
-/* `options_json`: {"format":"flac|wav|bin-cue|cover|meta", "out_dir":"…",
+/* `options_json`: {"format":"flac|mp3|wav|bin-cue|cover|meta", "out_dir":"…",
  *  "tracks":[1,2], "template":"{track:02} - {title}", "overwrite":false,
  *  "include_htoa":false, "allow_conversion":false}. Returns a JSON list of written files.
  * "bin-cue" writes a BIN/CUE that burning software can write as an audio CD: a CD-DA
@@ -133,7 +143,8 @@ FISO_API int fiso_cd_info(const char *device, char **result_json);
 /* Rips the audio CD into a FISO image. `options_json`:
  *  {"device":"dr:0", "output":"Album.fiso", "mode":"secure|fast", "read_offset":6,
  *   "retries":16, "meta":{...}, "pictures":[...], "compression":8, "overwrite":false,
- *   "detect_pregaps":true, "read_htoa":true} */
+ *   "detect_pregaps":true, "read_htoa":true}
+ * With "format":"miso" and "mp3":{...} the disc is ripped into a MISO image instead. */
 FISO_API int fiso_cd_rip(const char *options_json, fiso_progress_fn cb, void *user, char **report_json);
 
 FISO_API int fiso_cd_eject(const char *device);

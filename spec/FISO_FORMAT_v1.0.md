@@ -20,6 +20,8 @@ FISO is **not** a ZIP archive, not an ISO 9660 image and does not preserve physi
 
 Data tracks of mixed-mode / CD-Extra discs are **not stored** in v1.0. Their existence is recorded in the TOC table (§5.6) so that readers can tell the image is not a complete copy of the disc.
 
+**MISO.** The same container with MP3 audio is specified in [MISO_FORMAT_v1.0.md](MISO_FORMAT_v1.0.md). FISO is the lossless archive; a MISO image is never converted back to FISO.
+
 **Naming.** “FISO” stands for *Flac ISO*: one file holding a whole disc, like an ISO image, with the audio in FLAC. Despite the name, a FISO image is not an ISO 9660 file system.
 
 ## 2. Conventions
@@ -333,4 +335,4 @@ File managers and thumbnailers SHOULD display the front cover (`PICT` type 3, el
 
 ## 13. Change history
 
-* 1.0 (draft) — initial version; `CDTX` content (§7.1), burning map (§9.1), icon recommendation (§12).
+* 1.0 (draft) — initial version; `CDTX` content (§7.1), burning map (§9.1), icon recommendation (§12); `provenance.encoding` (§6); reference to the MISO format (§1).

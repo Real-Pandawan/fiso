@@ -1,5 +1,5 @@
 set(FISO_SOURCES src/util.cpp src/layout.cpp src/image.cpp src/writer.cpp src/sources.cpp
-                src/create.cpp src/ops.cpp src/capi.cpp
+                src/create.cpp src/ops.cpp src/capi.cpp src/mp3.cpp
                 src/cd_core.cpp src/cd_mmc.cpp src/cd_macos.cpp src/cd_linux.cpp src/cd_windows.cpp src/cd_none.cpp)
 if(FISO_BUILD_SHARED)
   add_library(fiso SHARED ${FISO_SOURCES})
@@ -9,7 +9,8 @@ else()
   add_library(fiso STATIC ${FISO_SOURCES})
 endif()
 target_include_directories(fiso PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
-target_link_libraries(fiso PRIVATE fiso_flac ${CMAKE_DL_LIBS})
+target_include_directories(fiso PRIVATE third_party/minimp3)
+target_link_libraries(fiso PRIVATE fiso_flac mp3lame ${CMAKE_DL_LIBS})
 if(MSVC)
   target_compile_options(fiso PRIVATE /W4)
 else()

@@ -646,6 +646,8 @@ json rip(Reader &r, const json &o, const Progress &prog) {
             {"log", log.str()},
         };
         if (o.contains("pictures")) plan["pictures"] = o["pictures"];
+        if (o.contains("format")) plan["format"] = o["format"];  // "miso": the rip is encoded to MP3
+        if (o.contains("mp3")) plan["mp3"] = o["mp3"];
         if (!pack_path.empty()) plan["cdtext_packs"] = pack_path;
         try {
             report = createImage(plan, prog);

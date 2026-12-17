@@ -142,7 +142,7 @@ std::unique_ptr<PcmSource> openRawCdda(const std::string &path, bool big_endian)
 class FlacFileSource : public PcmSource {
   public:
     File f;
-    std::unique_ptr<SegmentDecoder> d;
+    std::unique_ptr<FlacDecoder> d;
     void seek(uint64_t frame) override {
         if (frame == d->next_) return;
         if (frame >= total) fail(FISO_E_ARG, "FLAC seek out of range");
@@ -154,7 +154,7 @@ class FlacFileSource : public PcmSource {
 std::unique_ptr<PcmSource> openFlacFile(const std::string &path) {
     auto s = std::make_unique<FlacFileSource>();
     s->f = File::open(path, "rb");
-    s->d = std::make_unique<SegmentDecoder>(s->f, 0, s->f.size());
+    s->d = std::make_unique<FlacDecoder>(s->f, 0, s->f.size());
     s->rate = s->d->rate();
     s->channels = s->d->channels();
     s->bps = s->d->bps();
@@ -170,8 +170,10 @@ std::unique_ptr<PcmSource> openAnyAudio(const std::string &path) {
         f.readSome(h, 12);
     }
     if (memcmp(h, "RIFF", 4) == 0 && memcmp(h + 8, "WAVE", 4) == 0) return openWav(path);
-    if (memcmp(h, "fLaC", 4) == 0 || memcmp(h, "ID3", 3) == 0) return openFlacFile(path);
-    fail(FISO_E_UNSUPPORTED, "'" + path + "': unsupported audio file (WAV PCM and FLAC are accepted)");
+    if (memcmp(h, "fLaC", 4) == 0) return openFlacFile(path);
+    if (isMp3File(path)) return openMp3File(path);
+    if (memcmp(h, "ID3", 3) == 0) return openFlacFile(path);  // FLAC with a leading ID3 tag
+    fail(FISO_E_UNSUPPORTED, "'" + path + "': unsupported audio file (WAV PCM, FLAC and MP3 are accepted)");
 }
 
 }  // namespace fiso

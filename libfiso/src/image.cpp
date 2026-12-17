@@ -8,9 +8,9 @@
 
 namespace fiso {
 
-// ------------------------------------------------------------------ SegmentDecoder
+// ------------------------------------------------------------------ FlacDecoder
 static FLAC__StreamDecoderReadStatus dRead(const FLAC__StreamDecoder *, FLAC__byte buffer[], size_t *bytes, void *u) {
-    auto *d = (SegmentDecoder *)u;
+    auto *d = (FlacDecoder *)u;
     uint64_t left = d->len_ - d->pos_;
     size_t n = (size_t)std::min<uint64_t>(*bytes, left);
     if (n == 0) {
@@ -32,26 +32,26 @@ static FLAC__StreamDecoderReadStatus dRead(const FLAC__StreamDecoder *, FLAC__by
     return FLAC__STREAM_DECODER_READ_STATUS_CONTINUE;
 }
 static FLAC__StreamDecoderSeekStatus dSeek(const FLAC__StreamDecoder *, FLAC__uint64 off, void *u) {
-    auto *d = (SegmentDecoder *)u;
+    auto *d = (FlacDecoder *)u;
     if (off > d->len_) return FLAC__STREAM_DECODER_SEEK_STATUS_ERROR;
     d->pos_ = off;
     return FLAC__STREAM_DECODER_SEEK_STATUS_OK;
 }
 static FLAC__StreamDecoderTellStatus dTell(const FLAC__StreamDecoder *, FLAC__uint64 *off, void *u) {
-    *off = ((SegmentDecoder *)u)->pos_;
+    *off = ((FlacDecoder *)u)->pos_;
     return FLAC__STREAM_DECODER_TELL_STATUS_OK;
 }
 static FLAC__StreamDecoderLengthStatus dLen(const FLAC__StreamDecoder *, FLAC__uint64 *len, void *u) {
-    *len = ((SegmentDecoder *)u)->len_;
+    *len = ((FlacDecoder *)u)->len_;
     return FLAC__STREAM_DECODER_LENGTH_STATUS_OK;
 }
 static FLAC__bool dEof(const FLAC__StreamDecoder *, void *u) {
-    auto *d = (SegmentDecoder *)u;
+    auto *d = (FlacDecoder *)u;
     return d->pos_ >= d->len_;
 }
 static FLAC__StreamDecoderWriteStatus dWrite(const FLAC__StreamDecoder *, const FLAC__Frame *fr, const FLAC__int32 *const buf[],
                                              void *u) {
-    auto *d = (SegmentDecoder *)u;
+    auto *d = (FlacDecoder *)u;
     uint32_t ch = fr->header.channels, n = fr->header.blocksize;
     if (ch != d->ch_ || fr->header.bits_per_sample != d->bps_) {
         d->error_ = true;
@@ -66,7 +66,7 @@ static FLAC__StreamDecoderWriteStatus dWrite(const FLAC__StreamDecoder *, const 
     return FLAC__STREAM_DECODER_WRITE_STATUS_CONTINUE;
 }
 static void dMeta(const FLAC__StreamDecoder *, const FLAC__StreamMetadata *m, void *u) {
-    auto *d = (SegmentDecoder *)u;
+    auto *d = (FlacDecoder *)u;
     if (m->type == FLAC__METADATA_TYPE_STREAMINFO) {
         d->rate_ = m->data.stream_info.sample_rate;
         d->ch_ = m->data.stream_info.channels;
@@ -76,12 +76,12 @@ static void dMeta(const FLAC__StreamDecoder *, const FLAC__StreamMetadata *m, vo
     }
 }
 static void dErr(const FLAC__StreamDecoder *, FLAC__StreamDecoderErrorStatus st, void *u) {
-    auto *d = (SegmentDecoder *)u;
+    auto *d = (FlacDecoder *)u;
     d->error_ = true;
     d->errmsg_ = FLAC__StreamDecoderErrorStatusString[st];
 }
 
-SegmentDecoder::SegmentDecoder(File &f, uint64_t base, uint64_t len) : f_(f), base_(base), len_(len) {
+FlacDecoder::FlacDecoder(File &f, uint64_t base, uint64_t len) : f_(f), base_(base), len_(len) {
     auto *dec = FLAC__stream_decoder_new();
     if (!dec) fail(FISO_E_INTERNAL, "out of memory");
     dec_ = dec;
@@ -93,14 +93,14 @@ SegmentDecoder::SegmentDecoder(File &f, uint64_t base, uint64_t len) : f_(f), ba
         fail(FISO_E_INTEGRITY, "invalid FLAC stream header" + (errmsg_.empty() ? "" : ": " + errmsg_));
 }
 
-SegmentDecoder::~SegmentDecoder() {
+FlacDecoder::~FlacDecoder() {
     if (dec_) {
         FLAC__stream_decoder_finish((FLAC__StreamDecoder *)dec_);
         FLAC__stream_decoder_delete((FLAC__StreamDecoder *)dec_);
     }
 }
 
-bool SegmentDecoder::fill() {
+bool FlacDecoder::fill() {
     auto *dec = (FLAC__StreamDecoder *)dec_;
     while (bufpos_ >= buf_.size()) {
         buf_.clear();
@@ -112,7 +112,7 @@ bool SegmentDecoder::fill() {
     return true;
 }
 
-size_t SegmentDecoder::read(int32_t *out, size_t frames) {
+size_t FlacDecoder::read(int32_t *out, size_t frames) {
     size_t done = 0;
     while (done < frames) {
         if (bufpos_ >= buf_.size() && !fill()) break;
@@ -126,7 +126,7 @@ size_t SegmentDecoder::read(int32_t *out, size_t frames) {
     return done;
 }
 
-void SegmentDecoder::seek(uint64_t sample) {
+void FlacDecoder::seek(uint64_t sample) {
     auto *dec = (FLAC__StreamDecoder *)dec_;
     buf_.clear();
     bufpos_ = 0;
@@ -140,7 +140,7 @@ void SegmentDecoder::seek(uint64_t sample) {
     next_ = sample;
 }
 
-bool SegmentDecoder::md5Ok() {
+bool FlacDecoder::md5Ok() {
     auto *dec = (FLAC__StreamDecoder *)dec_;
     bool ok = FLAC__stream_decoder_finish(dec);
     FLAC__stream_decoder_delete(dec);
@@ -180,15 +180,23 @@ std::unique_ptr<Image> Image::open(const std::string &path) {
     img->file_ = File::open(path, "rb");
     File &f = img->file_;
     uint64_t real = f.size();
-    if (real < kHeaderSize + kEntrySize) fail(FISO_E_FORMAT, "file too small to be a FISO image");
+    if (real < kHeaderSize + kEntrySize) fail(FISO_E_FORMAT, "file too small to be a FISO or MISO image");
     uint8_t h[kHeaderSize];
     f.seek(0);
     f.read(h, sizeof h);
-    if (memcmp(h, kMagic, 8) != 0) fail(FISO_E_FORMAT, "not a FISO image (bad signature)");
+    Codec codec;
+    if (memcmp(h, kMagicFiso, 8) == 0)
+        codec = Codec::Flac;
+    else if (memcmp(h, kMagicMiso, 8) == 0)
+        codec = Codec::Mp3;
+    else
+        fail(FISO_E_FORMAT, "not a FISO or MISO image (bad signature)");
     img->vmajor = get16(h + 8);
     img->vminor = get16(h + 10);
-    if (img->vmajor != FISO_FORMAT_VERSION_MAJOR)
-        fail(FISO_E_UNSUPPORTED, "unsupported FISO major version " + std::to_string(img->vmajor));
+    int supported = codec == Codec::Mp3 ? MISO_FORMAT_VERSION_MAJOR : FISO_FORMAT_VERSION_MAJOR;
+    if (img->vmajor != supported)
+        fail(FISO_E_UNSUPPORTED,
+             std::string("unsupported ") + formatName(codec) + " major version " + std::to_string(img->vmajor));
     if (crc32(h, 92) != get32(h + 92)) fail(FISO_E_FORMAT, "header CRC mismatch");
     if (get32(h + 12) != kHeaderSize) fail(FISO_E_FORMAT, "invalid header size");
     if (get32(h + 16) != 0) img->warnings.push_back("non-zero file flags ignored");
@@ -229,7 +237,7 @@ std::unique_ptr<Image> Image::open(const std::string &path) {
             ncd++;
         else if (c.type == "RLOG")
             nlog++;
-        else if (c.type != "FLAC") {
+        else if (c.type != segmentChunkType(codec)) {
             if (c.flags & kChunkCritical) fail(FISO_E_UNSUPPORTED, "unknown critical chunk '" + c.type + "'");
             img->warnings.push_back("unknown chunk '" + c.type + "' ignored");
         }
@@ -244,20 +252,21 @@ std::unique_ptr<Image> Image::open(const std::string &path) {
     for (size_t i = 1; i < spans.size(); i++)
         if (spans[i - 1].first + spans[i - 1].second > spans[i].first) fail(FISO_E_FORMAT, "overlapping chunks");
 
-    size_t flac_count = 0;
+    const std::string audio = segmentChunkType(codec);
+    size_t audio_count = 0;
     for (size_t i = 0; i < img->chunks.size(); i++) {
         auto &c = img->chunks[i];
-        if (c.type == "FLAC") flac_count++;
+        if (c.type == audio) audio_count++;
         if (c.type == "LAYT") {
             auto v = img->readChunk(i, 1 << 20);
-            img->layout = parseLayout(v.data(), v.size());
+            img->layout = parseLayout(v.data(), v.size(), codec);
         }
     }
     for (auto &s : img->layout.segments) {
-        if (s.chunk_index >= img->chunks.size() || img->chunks[s.chunk_index].type != "FLAC")
-            fail(FISO_E_FORMAT, "segment references a non-FLAC chunk");
+        if (s.chunk_index >= img->chunks.size() || img->chunks[s.chunk_index].type != audio)
+            fail(FISO_E_FORMAT, "segment references a non-" + audio + " chunk");
     }
-    if (flac_count != img->layout.segments.size()) fail(FISO_E_FORMAT, "unreferenced FLAC chunk present");
+    if (audio_count != img->layout.segments.size()) fail(FISO_E_FORMAT, "unreferenced " + audio + " chunk present");
     for (size_t i = 0; i < img->chunks.size(); i++) {
         if (img->chunks[i].type != "META") continue;
         auto v = img->readChunk(i, kMaxMeta);
@@ -268,6 +277,20 @@ std::unique_ptr<Image> Image::open(const std::string &path) {
     }
     img->decoders_.resize(img->layout.segments.size());
     return img;
+}
+
+std::unique_ptr<AudioDecoder> Image::openSegment(const SegmentRec &s) {
+    auto &c = chunks.at(s.chunk_index);
+    std::unique_ptr<AudioDecoder> d;
+    if (layout.codec == Codec::Mp3)
+        d = std::make_unique<Mp3Decoder>(file_, c.offset, c.length, s.skip, s.length, true);
+    else
+        d = std::make_unique<FlacDecoder>(file_, c.offset, c.length);
+    const char *what = layout.codec == Codec::Mp3 ? "MPEG" : "FLAC";
+    if (d->rate() != layout.rate || d->channels() != layout.channels || d->bps() != layout.bps)
+        fail(FISO_E_FORMAT, std::string(what) + " segment format differs from LAYT");
+    if (d->totalSamples() != s.length) fail(FISO_E_FORMAT, std::string(what) + " segment length differs from LAYT");
+    return d;
 }
 
 size_t Image::readPcm(uint64_t start, size_t frames, int32_t *out) {
@@ -283,18 +306,14 @@ size_t Image::readPcm(uint64_t start, size_t frames, int32_t *out) {
         uint64_t local = start + done - s.start;
         size_t want = (size_t)std::min<uint64_t>(frames - done, s.length - local);
         auto &dp = decoders_[si];
-        auto &c = chunks[s.chunk_index];
         if (!dp) {
-            dp = std::make_unique<SegmentDecoder>(file_, c.offset, c.length);
-            if (dp->rate_ != layout.rate || dp->ch_ != layout.channels || dp->bps_ != layout.bps)
-                fail(FISO_E_FORMAT, "FLAC segment format differs from LAYT");
-            if (dp->total_ != s.length) fail(FISO_E_FORMAT, "FLAC segment length differs from LAYT");
+            dp = openSegment(s);
             if (local) dp->seek(local);
         } else if (dp->next_ != local) {
             dp->seek(local);
         }
         size_t got = dp->read(out + done * layout.channels, want);
-        if (got != want) fail(FISO_E_INTEGRITY, "FLAC segment shorter than declared");
+        if (got != want) fail(FISO_E_INTEGRITY, "audio segment shorter than declared");
         done += got;
         si++;
     }

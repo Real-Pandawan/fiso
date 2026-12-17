@@ -3,6 +3,7 @@
 
 #include <FLAC/metadata.h>
 #include <FLAC/stream_encoder.h>
+#include <lame.h>
 
 #include <algorithm>
 #include <cctype>
@@ -21,7 +22,7 @@ struct Src {
     std::string path;
     SrcKind kind;
     uint64_t len;
-    bool is_flac = false;
+    bool is_flac = false, is_mp3 = false;
     uint32_t rate = 0, ch = 0, bps = 0;
 };
 struct Piece {
@@ -49,6 +50,7 @@ struct Timeline {
     std::string kind;
     std::vector<std::string> warnings;
     std::vector<Picture> pictures;  // pictures inherited from a FISO source
+    bool lossy_source = false;      // MP3 files or a MISO image among the sources
     json mastering;                 // CD mastering report (alignment, conversion)
     uint64_t total() const {
         uint64_t t = 0;
@@ -108,6 +110,8 @@ int addSource(Timeline &tl, const std::string &path, SrcKind kind) {
         f.readSome(h, 4);
         s.is_flac = kind == SK_ANY && memcmp(h, "fLaC", 4) == 0;
     }
+    s.is_mp3 = kind == SK_ANY && !s.is_flac && isMp3File(path);
+    if (s.is_mp3) tl.lossy_source = true;
     tl.srcs.push_back(s);
     return (int)tl.srcs.size() - 1;
 }
@@ -420,7 +424,7 @@ void buildFromFiles(Timeline &tl, const json &files) {
         PTrack t;
         t.number = n++;
         t.idx.push_back({1, tl.total()});
-        if (tl.srcs[s].is_flac) t.passthrough_src = s;
+        if (tl.srcs[s].is_flac || tl.srcs[s].is_mp3) t.passthrough_src = s;
         tl.pieces.push_back({s, 0, tl.srcs[s].len});
         tl.tracks.push_back(t);
     }
@@ -626,6 +630,117 @@ bool passthroughSegment(ContainerWriter &w, const Src &s, const Timeline &tl, Ha
     return true;
 }
 
+// ---------------------------------------------------------------- MP3 encode / copy into a MISO image
+struct LameGuard {
+    lame_global_flags *g = lame_init();
+    ~LameGuard() {
+        if (g) lame_close(g);
+    }
+};
+
+// Encodes [start, start+len) of the timeline as one MP3 stream with a LAME header frame.
+// Returns the gapless length in output samples (different from `len` only when resampled)
+// and the number of decoded samples to drop at the start.
+uint64_t encodeMp3Segment(ContainerWriter &w, const Timeline &tl, uint64_t start, uint64_t len, const Mp3Settings &mp,
+                          uint32_t out_rate, uint32_t &skip, const Progress &prog, uint64_t &done, uint64_t all) {
+    if (tl.ch > 2)
+        fail(FISO_E_UNSUPPORTED, "[multichannel] MP3 is mono or stereo; this audio has " + std::to_string(tl.ch) + " channels");
+    LameGuard g;
+    if (!g.g) fail(FISO_E_INTERNAL, "out of memory");
+    lame_set_in_samplerate(g.g, (int)tl.rate);
+    lame_set_out_samplerate(g.g, (int)out_rate);
+    lame_set_num_channels(g.g, (int)tl.ch);
+    lame_set_mode(g.g, tl.ch == 1 ? MONO : JOINT_STEREO);
+    lame_set_quality(g.g, 2);  // high quality psychoacoustics (lame -h)
+    lame_set_bWriteVbrTag(g.g, 1);
+    if (mp.mode == "vbr") {
+        lame_set_VBR(g.g, vbr_mtrh);
+        lame_set_VBR_quality(g.g, (float)mp.quality);
+    } else {
+        lame_set_VBR(g.g, vbr_off);
+        lame_set_brate(g.g, mp.bitrate);
+    }
+    if (lame_init_params(g.g) < 0) fail(FISO_E_MP3, "cannot initialise the MP3 encoder with these settings");
+
+    w.begin("MPEG", kChunkCritical);
+    File &o = w.file();
+    uint64_t base = w.chunkBase();
+    TimelineReader rd(tl);
+    rd.seekTo(start);
+    const size_t block = 8192;
+    std::vector<int32_t> buf(block * tl.ch);
+    std::vector<int> l(block), r(block);
+    std::vector<unsigned char> mp3(block * 5 / 4 + 7200);
+    const int shift = 32 - (int)tl.bps;  // LAME takes full-scale 32-bit integers
+    uint64_t left = len;
+    while (left) {
+        size_t n = (size_t)std::min<uint64_t>(left, block);
+        if (rd.read(buf.data(), n) != n) fail(FISO_E_FORMAT, "source audio ended early");
+        for (size_t i = 0; i < n; i++) {
+            l[i] = (int)((uint32_t)buf[i * tl.ch] << shift);
+            r[i] = tl.ch == 2 ? (int)((uint32_t)buf[i * tl.ch + 1] << shift) : l[i];
+        }
+        int k = lame_encode_buffer_int(g.g, l.data(), tl.ch == 2 ? r.data() : nullptr, (int)n, mp3.data(), (int)mp3.size());
+        if (k < 0) fail(FISO_E_MP3, "MP3 encoder error " + std::to_string(k));
+        o.write(mp3.data(), (size_t)k);
+        left -= n;
+        done += n;
+        prog("encode", done, all);
+    }
+    int k = lame_encode_flush(g.g, mp3.data(), (int)mp3.size());
+    if (k < 0) fail(FISO_E_MP3, "MP3 encoder error " + std::to_string(k));
+    o.write(mp3.data(), (size_t)k);
+    // the LAME header frame, written first as a placeholder, now carries the gapless information
+    std::vector<unsigned char> tag(8192);
+    size_t tn = lame_get_lametag_frame(g.g, tag.data(), tag.size());
+    uint64_t endpos = o.size();
+    if (tn > 0) {
+        o.seek(base);
+        o.write(tag.data(), tn);
+        o.seek(endpos);
+    }
+    w.end();
+    Mp3Stream st = scanMp3(o, base, endpos - base, true);
+    o.seek(endpos);
+    if (st.enc_delay < 0) fail(FISO_E_MP3, "the MP3 encoder wrote no gapless header");
+    skip = st.skip();
+    return st.gaplessLength();
+}
+
+// Copies the frames of an MP3 file (header frame included, tags left out) without re-encoding.
+uint64_t copyMp3Segment(ContainerWriter &w, const Src &s, uint32_t &skip, const Progress &prog, uint64_t &done, uint64_t all) {
+    File f = File::open(s.path, "rb");
+    Mp3Stream st = scanMp3(f, 0, f.size(), false);
+    w.begin("MPEG", kChunkCritical);
+    File &o = w.file();
+    std::vector<uint8_t> buf(1 << 20);
+    auto copy = [&](uint64_t from, uint64_t n) {
+        f.seek(from);
+        while (n) {
+            size_t k = (size_t)std::min<uint64_t>(n, buf.size());
+            f.read(buf.data(), k);
+            o.write(buf.data(), k);
+            n -= k;
+        }
+    };
+    if (st.has_header_frame) copy(st.audio_begin, st.frames.front().first - st.audio_begin);
+    // audio frames, skipping anything between them that is not a frame
+    uint64_t run = st.frames.front().first, run_end = run;
+    for (auto &[off, size] : st.frames) {
+        if (off != run_end) {
+            copy(run, run_end - run);
+            run = off;
+        }
+        run_end = off + size;
+    }
+    copy(run, run_end - run);
+    w.end();
+    skip = st.skip();
+    done += st.gaplessLength();
+    prog("encode", done, all);
+    return st.gaplessLength();
+}
+
 json mergeMeta(json base, const json &over) {
     if (!over.is_object()) return base;
     for (auto &[k, v] : over.items()) {
@@ -668,6 +783,7 @@ void buildFromFiso(Timeline &tl, const std::string &path) {
     }
     tl.mcn = L.mcn;
     tl.synth_silence = L.flags & LF_SYNTH_SILENCE;
+    if (img.codec() == Codec::Mp3) tl.lossy_source = true;
     json m = img.meta;
     m.erase("provenance");
     tl.hint_meta = m;
@@ -863,7 +979,7 @@ void masterForCd(Timeline &tl, const json &plan, const std::string &out, std::ve
             std::string tmp = tempPathFor(out) + ".src" + std::to_string(i) + ".pcm";
             temps.push_back(tmp);
             uint64_t frames = convertToCd(s, tmp, prog, done, all);
-            conv[i] = Src{tmp, SK_RAW_LE, frames, false, 44100, 2, 16};
+            conv[i] = Src{tmp, SK_RAW_LE, frames, false, false, 44100, 2, 16};
         }
         // remap pieces and index positions to the converted time base
         std::vector<Piece> np;
@@ -988,9 +1104,15 @@ json createImage(const json &plan, const Progress &prog) {
     bool allow_pass = plan.value("flac_passthrough", true);
     const json &src = plan.at("source");
     std::string kind = src.at("kind");
+    std::string format = plan.value("format", std::string("fiso"));
+    if (format != "fiso" && format != "miso") fail(FISO_E_ARG, "format must be 'fiso' or 'miso'");
+    const Codec codec = format == "miso" ? Codec::Mp3 : Codec::Flac;
+    Mp3Settings mp3;
+    if (codec == Codec::Mp3) mp3 = Mp3Settings::fromJson(plan.value("mp3", json::object()));
 
     Timeline tl;
     bool for_cd = plan.value("cd_compatible", false);
+    if (for_cd && codec == Codec::Mp3) fail(FISO_E_ARG, "cd_compatible creates a FISO CD version, not a MISO image");
     // FISO images are archives: creation from files, CUE sheets or discs never alters the audio.
     // A burnable CD version is a separate, explicit derivation of an existing image.
     if (for_cd && kind != "fiso")
@@ -1008,6 +1130,14 @@ json createImage(const json &plan, const Progress &prog) {
     else
         fail(FISO_E_ARG, "unknown source kind '" + kind + "'");
     if (!overwrite && pathExists(out)) fail(FISO_E_EXISTS, "'" + out + "' already exists");
+    // FISO is a lossless archive: decoded MP3 would only look lossless. The CD version of a MISO
+    // image (cd_compatible) is a temporary step towards a BIN/CUE, never kept as a FISO image.
+    if (codec == Codec::Flac && tl.lossy_source && !for_cd)
+        fail(FISO_E_UNSUPPORTED,
+             "[lossy_source] MP3 audio cannot be stored in a FISO image, which is lossless: "
+             "create a MISO image instead");
+    if (codec == Codec::Mp3 && kind == "fiso" && tl.lossy_source)
+        fail(FISO_E_UNSUPPORTED, "[already_miso] this image is already a MISO image");
 
     std::vector<std::string> temps;
     struct Cleanup {
@@ -1077,7 +1207,9 @@ json createImage(const json &plan, const Progress &prog) {
     }
     if (tl.synth_silence) L.flags |= LF_SYNTH_SILENCE;
     if (tl.physical) L.flags |= LF_PHYSICAL;
-    if (computeCddaFlag(L)) L.flags |= LF_CDDA;
+    L.codec = codec;
+    if (codec == Codec::Mp3) L.bps = 16;  // MP3 decodes to 16-bit samples, whatever the source resolution
+    if (codec == Codec::Flac && computeCddaFlag(L)) L.flags |= LF_CDDA;
     std::vector<std::string> warnings = tl.warnings;
     if (!tl.toc.empty()) {
         L.toc = tl.toc;
@@ -1123,37 +1255,107 @@ json createImage(const json &plan, const Progress &prog) {
         }
 
     // ---- write
-    ContainerWriter w(out, overwrite);
+    ContainerWriter w(out, overwrite, codec);
     Sha256 tsha;
     uint64_t done = 0;
     bool verify = plan.value("verify", true);
     uint64_t all = total * (verify ? 2 : 1);
     json passed = json::array();
-    for (auto &s : L.segments) {
-        const PTrack *pt = nullptr;
-        for (auto &t : tl.tracks)
-            if (s.kind == 1 && t.number == s.track) pt = &t;
-        bool used = false;
-        if (allow_pass && pt && pt->passthrough_src >= 0) {
-            size_t idx_before = w.entries().size();
-            used = passthroughSegment(w, tl.srcs[pt->passthrough_src], tl, s.sha, tsha, prog, done, all);
-            if (used) {
-                s.chunk_index = (uint32_t)idx_before;
+    if (codec == Codec::Mp3) {
+        // MP3 goes up to 48 kHz: higher rates are resampled by the encoder to 48 or 44.1 kHz
+        uint32_t out_rate = tl.rate <= 48000 ? tl.rate : tl.rate % 48000 == 0 ? 48000 : 44100;
+        std::vector<uint64_t> new_len;
+        for (auto &s : L.segments) {
+            const PTrack *pt = nullptr;
+            for (auto &t : tl.tracks)
+                if (s.kind == 1 && t.number == s.track) pt = &t;
+            s.chunk_index = (uint32_t)w.entries().size();
+            uint64_t n;
+            if (pt && pt->passthrough_src >= 0 && tl.srcs[pt->passthrough_src].is_mp3) {
+                n = copyMp3Segment(w, tl.srcs[pt->passthrough_src], s.skip, prog, done, all);
+                if (n != s.length) fail(FISO_E_INTERNAL, "copied MP3 length differs from its track");
                 passed.push_back(s.track);
+            } else {
+                n = encodeMp3Segment(w, tl, s.start, s.length, mp3, out_rate, s.skip, prog, done, all);
+                if (out_rate == tl.rate && n != s.length) fail(FISO_E_MP3, "the MP3 encoder changed the length of the audio");
+            }
+            s.sha = w.entries().back().sha;  // MISO: SHA-256 of the MPEG data (see the MISO specification)
+            tsha.update(s.sha.data(), s.sha.size());
+            new_len.push_back(n);
+        }
+        if (out_rate != tl.rate) {
+            // positions move to the new time base, segment by segment
+            double ratio = (double)out_rate / tl.rate;
+            uint64_t pos = 0;
+            std::vector<std::pair<uint64_t, uint64_t>> old_seg;  // old start, old length
+            for (size_t i = 0; i < L.segments.size(); i++) {
+                old_seg.push_back({L.segments[i].start, L.segments[i].length});
+                L.segments[i].start = pos;
+                L.segments[i].length = new_len[i];
+                pos += new_len[i];
+            }
+            auto remap = [&](uint64_t p) {
+                for (size_t i = old_seg.size(); i-- > 0;)
+                    if (p >= old_seg[i].first) {
+                        uint64_t local = (uint64_t)std::llround((double)(p - old_seg[i].first) * ratio);
+                        return L.segments[i].start + std::min(local, new_len[i] ? new_len[i] - 1 : 0);
+                    }
+                return (uint64_t)0;
+            };
+            for (auto &x : L.indexes) x.pos = remap(x.pos);
+            for (auto &t : L.tracks) {
+                for (auto &sg : L.segments)
+                    if (sg.kind == 1 && sg.track == t.number) {
+                        t.start = sg.start;
+                        t.length = sg.length;
+                    }
+                for (int k = 0; k < t.index_count; k++)
+                    if (L.indexes[t.first_index + k].index == 1) L.indexes[t.first_index + k].pos = t.start;
+            }
+            L.total = pos;
+            L.rate = out_rate;
+            total = pos;
+            warnings.push_back("[resampled] MP3 goes up to 48 kHz: the audio was resampled to " + std::to_string(out_rate) +
+                               " Hz by the encoder");
+        }
+        L.timeline_sha = tsha.finish();
+        meta["provenance"]["encoding"] = {{"encoder", lameVersion()}};
+        json settings = mp3.toJson();
+        for (auto &[k, v] : settings.items()) meta["provenance"]["encoding"][k] = v;
+        if (!passed.empty()) meta["provenance"]["encoding"]["copied_tracks"] = passed;
+        // MISO keeps only a TOC read from a disc (MusicBrainz identification of the original CD)
+        if (!tl.physical) {
+            L.toc.clear();
+            L.flags &= ~LF_HAS_TOC;
+        }
+    } else
+        for (auto &s : L.segments) {
+            const PTrack *pt = nullptr;
+            for (auto &t : tl.tracks)
+                if (s.kind == 1 && t.number == s.track) pt = &t;
+            bool used = false;
+            if (allow_pass && pt && pt->passthrough_src >= 0) {
+                size_t idx_before = w.entries().size();
+                used = passthroughSegment(w, tl.srcs[pt->passthrough_src], tl, s.sha, tsha, prog, done, all);
+                if (used) {
+                    s.chunk_index = (uint32_t)idx_before;
+                    passed.push_back(s.track);
+                }
+            }
+            if (!used) {
+                s.chunk_index = (uint32_t)w.entries().size();
+                encodeSegment(w, tl, s.start, s.length, level, s.sha, tsha, prog, done, all);
             }
         }
-        if (!used) {
-            s.chunk_index = (uint32_t)w.entries().size();
-            encodeSegment(w, tl, s.start, s.length, level, s.sha, tsha, prog, done, all);
-        }
+    if (codec == Codec::Flac) {
+        L.timeline_sha = tsha.finish();
+        // How the audio frames were produced: every track not listed in copied_tracks was encoded
+        // here, with the same encoder and the same settings.
+        meta["provenance"]["encoding"] = {{"encoder", std::string("libFLAC ") + FLAC__VERSION_STRING}, {"compression", level}};
+        if (!passed.empty()) meta["provenance"]["encoding"]["copied_tracks"] = passed;
     }
-    L.timeline_sha = tsha.finish();
-    // How the audio frames were produced: every track not listed in copied_tracks was encoded here,
-    // with the same encoder and the same settings.
-    meta["provenance"]["encoding"] = {{"encoder", std::string("libFLAC ") + FLAC__VERSION_STRING}, {"compression", level}};
-    if (!passed.empty()) meta["provenance"]["encoding"]["copied_tracks"] = passed;
     auto layt = serializeLayout(L);
-    parseLayout(layt.data(), layt.size());  // self-check against the specification rules
+    parseLayout(layt.data(), layt.size(), codec);  // self-check against the specification rules
     w.addChunk("LAYT", kChunkCritical, layt);
 
     std::string mdump = meta.dump(2);
@@ -1172,15 +1374,18 @@ json createImage(const json &plan, const Progress &prog) {
     uint64_t pcm = L.pcmBytes();
     json rep = {
         {"output", out},
+        {"format", formatName(codec)},
         {"tracks", L.tracks.size()},
         {"total_samples", total},
         {"duration_seconds", (double)total / L.rate},
         {"pcm_bytes", pcm},
         {"fiso_bytes", w.finalSize()},
+        {"image_bytes", w.finalSize()},
         {"ratio", pcm ? (double)w.finalSize() / (double)pcm : 0.0},
         {"cdda", L.cdda()},
         {"htoa", bool(L.flags & LF_HTOA)},
-        {"flac_passthrough_tracks", passed},
+        {"flac_passthrough_tracks", codec == Codec::Flac ? passed : json::array()},
+        {"copied_tracks", passed},
         {"encoding", meta["provenance"]["encoding"]},
         {"warnings", warnings},
     };

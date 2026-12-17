@@ -5,7 +5,8 @@
 
 namespace fiso {
 
-ContainerWriter::ContainerWriter(const std::string &target, bool overwrite) : target_(target), overwrite_(overwrite) {
+ContainerWriter::ContainerWriter(const std::string &target, bool overwrite, Codec codec)
+    : target_(target), overwrite_(overwrite), codec_(codec) {
     if (!overwrite && pathExists(target)) fail(FISO_E_EXISTS, "'" + target + "' already exists");
     tmp_ = tempPathFor(target);
     file_ = File::open(tmp_, "w+b");
@@ -120,9 +121,9 @@ void ContainerWriter::finish() {
     Hash tsha = th.finish();
     final_size_ = toff + t.size();
 
-    std::vector<uint8_t> h(kMagic, kMagic + 8);
-    put16(h, FISO_FORMAT_VERSION_MAJOR);
-    put16(h, FISO_FORMAT_VERSION_MINOR);
+    std::vector<uint8_t> h(magicFor(codec_), magicFor(codec_) + 8);
+    put16(h, codec_ == Codec::Mp3 ? MISO_FORMAT_VERSION_MAJOR : FISO_FORMAT_VERSION_MAJOR);
+    put16(h, codec_ == Codec::Mp3 ? MISO_FORMAT_VERSION_MINOR : FISO_FORMAT_VERSION_MINOR);
     put32(h, kHeaderSize);
     put32(h, 0);
     put32(h, (uint32_t)entries_.size());

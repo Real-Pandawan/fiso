@@ -78,6 +78,8 @@ const char *fiso_status_string(int s) {
             return "cancelled";
         case FISO_E_FLAC:
             return "FLAC codec error";
+        case FISO_E_MP3:
+            return "MP3 codec error";
         default:
             return "internal error";
     }
@@ -212,6 +214,8 @@ int fiso_accuraterip(const char *image, const char *db_path, fiso_progress_fn cb
     *result = nullptr;
     return guard([&] {
         auto img = Image::open(image);
+        if (img->codec() == Codec::Mp3)
+            fail(FISO_E_UNSUPPORTED, "[lossy_source] AccurateRip compares the exact audio of a CD: a MISO image holds MP3");
         cd::ArResult ar = cd::accurateRip(*img, Progress{cb, user});
         json j = {{"id1", ar.id1}, {"id2", ar.id2}, {"cddb", ar.cddb}, {"tracks", ar.tracks}, {"url", ar.url}};
         json crcs = json::array();

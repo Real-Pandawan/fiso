@@ -27,7 +27,22 @@ struct Error : std::runtime_error {
 [[noreturn]] void fail(int code, const std::string &msg);
 
 // ---------------------------------------------------------------- constants
-constexpr uint8_t kMagic[8] = {0x89, 'F', 'I', 'S', 'O', 0x0D, 0x0A, 0x0A};
+// FISO and MISO share the container; the signature says which audio codec the image holds.
+enum class Codec : uint8_t { Flac, Mp3 };
+constexpr uint8_t kMagicFiso[8] = {0x89, 'F', 'I', 'S', 'O', 0x0D, 0x0A, 0x0A};
+constexpr uint8_t kMagicMiso[8] = {0x89, 'M', 'I', 'S', 'O', 0x0D, 0x0A, 0x0A};
+inline const uint8_t *magicFor(Codec c) {
+    return c == Codec::Mp3 ? kMagicMiso : kMagicFiso;
+}
+// Chunk type of the audio segments: "FLAC" in FISO images, "MPEG" in MISO images.
+inline const char *segmentChunkType(Codec c) {
+    return c == Codec::Mp3 ? "MPEG" : "FLAC";
+}
+inline const char *formatName(Codec c) {
+    return c == Codec::Mp3 ? "MISO" : "FISO";
+}
+// MP3 decoders output 529 samples of latency before the first encoded sample (LAME convention).
+constexpr uint32_t kMp3DecoderDelay = 529;
 constexpr uint32_t kHeaderSize = 96;
 constexpr uint32_t kEntrySize = 64;
 constexpr uint32_t kMaxChunks = 65536;
@@ -144,6 +159,7 @@ struct SegmentRec {
     uint8_t kind = 1, track = 0;
     uint64_t start = 0, length = 0;
     Hash sha{};
+    uint32_t skip = 0;  // MISO: decoded samples to drop at the start of the stream (encoder + decoder delay)
 };
 struct TocRec {
     uint8_t track = 0, control = 0, adr = 1, session = 1;
@@ -152,6 +168,7 @@ struct TocRec {
 };
 
 struct Layout {
+    Codec codec = Codec::Flac;
     uint16_t flags = 0;
     uint32_t rate = 44100;
     uint8_t channels = 2, bps = 16;
@@ -171,7 +188,7 @@ struct Layout {
     const IndexRec *findIndex(uint8_t track, uint8_t idx) const;
 };
 std::vector<uint8_t> serializeLayout(const Layout &l);
-Layout parseLayout(const uint8_t *p, size_t n);  // structural validation
+Layout parseLayout(const uint8_t *p, size_t n, Codec codec = Codec::Flac);  // structural validation
 bool computeCddaFlag(const Layout &l);
 std::string musicbrainzDiscId(const Layout &l, std::string *toc_string);
 
@@ -211,7 +228,20 @@ struct ChunkEntry {
     uint32_t version = 1;
 };
 
-class SegmentDecoder;
+// Decodes one audio stream to interleaved int32 samples.
+class AudioDecoder {
+  public:
+    virtual ~AudioDecoder() = default;
+    virtual void seek(uint64_t sample) = 0;
+    virtual size_t read(int32_t *out, size_t frames) = 0;  // returns < frames only at the end
+    uint32_t rate() const { return rate_; }
+    uint32_t channels() const { return ch_; }
+    uint32_t bps() const { return bps_; }
+    uint64_t totalSamples() const { return total_; }
+    uint32_t rate_ = 0, ch_ = 0, bps_ = 0;
+    uint64_t total_ = 0;
+    uint64_t next_ = 0;  // next sample read() will return
+};
 
 class Image {
   public:
@@ -234,26 +264,24 @@ class Image {
 
     // Random-access PCM (interleaved int32)
     size_t readPcm(uint64_t start, size_t frames, int32_t *out);
+    // A new decoder for one segment, checked against the layout.
+    std::unique_ptr<AudioDecoder> openSegment(const SegmentRec &s);
     File &file() { return file_; }
+    Codec codec() const { return layout.codec; }
 
   private:
     Image() = default;
     File file_;
-    std::vector<std::unique_ptr<SegmentDecoder>> decoders_;
-    friend class SegmentDecoder;
+    std::vector<std::unique_ptr<AudioDecoder>> decoders_;
 };
 
 // Decodes a FLAC stream that lives in [base, base+len) of an open file.
-class SegmentDecoder {
+class FlacDecoder : public AudioDecoder {
   public:
-    SegmentDecoder(File &f, uint64_t base, uint64_t len);
-    ~SegmentDecoder();
-    void seek(uint64_t sample);
-    size_t read(int32_t *out, size_t frames);  // returns < frames only at end
-    uint32_t rate() const { return rate_; }
-    uint32_t channels() const { return ch_; }
-    uint32_t bps() const { return bps_; }
-    uint64_t totalSamples() const { return total_; }
+    FlacDecoder(File &f, uint64_t base, uint64_t len);
+    ~FlacDecoder() override;
+    void seek(uint64_t sample) override;
+    size_t read(int32_t *out, size_t frames) override;
     const uint8_t *md5() const { return md5_; }
     bool md5Ok();  // only meaningful after decoding the whole stream from 0
     // internal state used by callbacks
@@ -261,21 +289,70 @@ class SegmentDecoder {
     uint64_t base_, len_, pos_ = 0;
     std::vector<int32_t> buf_;
     size_t bufpos_ = 0;
-    uint32_t rate_ = 0, ch_ = 0, bps_ = 0;
-    uint64_t total_ = 0;
     uint8_t md5_[16]{};
     bool error_ = false;
     std::string errmsg_;
-    uint64_t next_ = 0;  // next sample read() will return
+
   private:
     void *dec_ = nullptr;
     bool fill();
 };
 
+// ---------------------------------------------------------------- MP3 (MISO images)
+// An MPEG audio stream (Layer III) inside [base, base+len) of a file: its frames, and the
+// gapless information of a LAME/Xing header when there is one.
+struct Mp3Stream {
+    uint32_t rate = 0, channels = 0, samples_per_frame = 0;
+    std::vector<std::pair<uint64_t, uint32_t>> frames;  // audio frames: offset from base, size
+    uint64_t audio_begin = 0;                           // first byte kept when copying (header frame included)
+    uint64_t audio_end = 0;                             // end of the last audio frame
+    bool has_header_frame = false;                      // Xing / Info / VBRI frame before the audio
+    int32_t enc_delay = -1, enc_padding = -1;           // LAME tag, -1 when absent
+    uint32_t avg_kbps = 0;
+    uint64_t decodedSamples() const { return (uint64_t)frames.size() * samples_per_frame; }
+    // Samples to drop at the start and the gapless length, as players that honour the LAME tag do.
+    uint32_t skip() const { return enc_delay >= 0 ? (uint32_t)enc_delay + kMp3DecoderDelay : 0; }
+    uint64_t gaplessLength() const;
+};
+// strict: the region must be one clean stream (a MISO segment); otherwise tags and junk are skipped.
+Mp3Stream scanMp3(File &f, uint64_t base, uint64_t len, bool strict);
+
+class Mp3Decoder : public AudioDecoder {
+  public:
+    Mp3Decoder(File &f, uint64_t base, uint64_t len, uint32_t skip, uint64_t length, bool strict);
+    ~Mp3Decoder() override;
+    void seek(uint64_t sample) override;
+    size_t read(int32_t *out, size_t frames) override;
+    const Mp3Stream &stream() const { return st_; }
+
+  private:
+    File &f_;
+    uint64_t base_;
+    uint32_t skip_;
+    Mp3Stream st_;
+    void *dec_ = nullptr;
+    size_t frame_ = 0;   // next frame to decode
+    uint64_t dpos_ = 0;  // decoded-sample index of buf_[bufpos_]
+    std::vector<int32_t> buf_;
+    size_t bufpos_ = 0;
+    std::vector<uint8_t> fbuf_;
+    bool decodeNext();
+};
+
+struct Mp3Settings {
+    std::string mode = "cbr";  // "cbr" or "vbr"
+    int bitrate = 320;         // kbps, CBR
+    int quality = 0;           // VBR quality, 0 (best) … 9
+    static Mp3Settings fromJson(const json &j);
+    json toJson() const;
+};
+std::string lameVersion();
+std::vector<uint8_t> mp3WithTags(Image &img, const SegmentRec &seg, bool with_picture);
+
 // ---------------------------------------------------------------- writing
 class ContainerWriter {
   public:
-    ContainerWriter(const std::string &target, bool overwrite);
+    ContainerWriter(const std::string &target, bool overwrite, Codec codec = Codec::Flac);
     ~ContainerWriter();
     size_t begin(const char *type, uint32_t flags);  // returns chunk index
     void end();                                      // closes current chunk, hashes it
@@ -290,6 +367,7 @@ class ContainerWriter {
   private:
     std::string target_, tmp_;
     bool overwrite_;
+    Codec codec_;
     File file_;
     std::vector<ChunkEntry> entries_;
     bool open_chunk_ = false, finished_ = false;
@@ -309,6 +387,8 @@ class PcmSource {
 std::unique_ptr<PcmSource> openWav(const std::string &path);
 std::unique_ptr<PcmSource> openRawCdda(const std::string &path, bool big_endian);
 std::unique_ptr<PcmSource> openFlacFile(const std::string &path);
+std::unique_ptr<PcmSource> openMp3File(const std::string &path);
+bool isMp3File(const std::string &path);
 std::unique_ptr<PcmSource> openAnyAudio(const std::string &path);  // by content sniffing
 
 // ---------------------------------------------------------------- operations

@@ -16,6 +16,7 @@ static constexpr double kPi = 3.14159265358979323846;
 int g_fail = 0, g_pass = 0;
 std::string g_work;
 void testCd();
+void testMiso();
 
 #define CHECK(c)                                                                   \
     do {                                                                           \
@@ -801,6 +802,7 @@ int main(int argc, char **argv) {
     testProgress();
     testCancel();
     testCd();
+    testMiso();
     double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     std::cerr << "\n" << g_pass << " checks passed, " << g_fail << " failed (" << s << " s)\n";
     return g_fail ? 1 : 0;

@@ -58,6 +58,12 @@ else()
   target_link_libraries(fiso_flac INTERFACE FLAC::FLAC)
 endif()
 
+include(cmake/lame.cmake)
+
+# The fiso tool, the tests and the LAME library are written to one folder (bin/) so that the
+# programs find the library next to them on every system.
+set(FISO_BIN_DIR ${CMAKE_BINARY_DIR}/bin)
+
 add_subdirectory(libfiso)
 add_subdirectory(fiso-cli)
 if(APPLE)
