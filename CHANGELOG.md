@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 2.0.1
+
+* Batch creation of MISO images also finds the FISO images in the chosen folders and converts them, keeping their metadata and artwork. In FISO mode they are skipped.
+* Finder icons: a copy of the Quick Look extension left by FISO Explorer 1.x is unregistered, so `.miso` files show their cover too.
+
 ## 2.0.0
 
 ### MISO, the MP3 disc image

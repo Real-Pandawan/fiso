@@ -17,7 +17,8 @@ window.I18N.es = {
     'Añada carpetas de álbumes: FISO & MISO Explorer encuentra cada álbum, lee las etiquetas y la portada de los archivos, las completa con MusicBrainz y crea las imágenes, 4 a la vez.',
   'ba.folders': 'Carpetas de álbumes',
   'ba.add': 'Añadir carpetas…',
-  'ba.add.d': 'Elija una o varias carpetas; los álbumes que contienen, a cualquier profundidad, se encuentran automáticamente.',
+  'ba.add.d':
+    'Elija una o varias carpetas; los álbumes y las imágenes FISO que contienen, a cualquier profundidad, se encuentran automáticamente.',
   'ba.scanning': 'Buscando álbumes…',
   'ba.found': '{n} álbum(es) encontrado(s) en {f} carpeta(s)',
   'ba.clear': 'Vaciar la lista',
@@ -389,12 +390,14 @@ window.I18N.es = {
   'rep.mp3encoded': 'Codificado con {e}, {q}',
   'ba.as': 'Imágenes {f}',
   'ba.fiso.d': 'Imágenes sin pérdida a partir de álbumes FLAC o WAV. Los álbumes MP3 se omiten.',
-  'ba.miso.d': 'Imágenes MP3 a partir de álbumes MP3, FLAC o WAV. Los archivos MP3 se conservan tal cual.',
+  'ba.miso.d':
+    'Imágenes MP3 a partir de álbumes MP3, FLAC o WAV y de imágenes FISO existentes. Los archivos MP3 se conservan tal cual; las imágenes FISO mantienen sus metadatos y carátulas.',
   'ba.lossy': 'Álbum MP3: elija imágenes MISO para incluirlo.',
   'ba.s.skipped': 'Omitido',
   'ba.sum.skipped': '{n} omitido(s)',
   'ar.miso': 'AccurateRip compara el audio exacto de un CD: no puede verificar una imagen MISO, cuyo audio es MP3.',
   'cv.miso': 'el audio MP3 se decodifica para el CD: el CD suena como la imagen MISO, no como el disco original.',
+  'ba.isfiso': 'Imagen FISO: elija imágenes MISO para convertirla.',
 };
 window.LIMITS.es = [
   'Lectura de CD (macOS, Windows, Linux): probada con unidades simuladas, aún no validada con unidades reales.',

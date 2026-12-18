@@ -1,7 +1,7 @@
 {
   "name": "fiso-explorer",
   "productName": "FISO & MISO Explorer",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Reference application for the FISO (lossless FLAC) and MISO (MP3) open audio disc image formats",
   "main": "src/main.js",
   "author": "Rillettes Studio <https://rillettes-studio.fr>",

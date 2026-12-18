@@ -41,11 +41,11 @@ Les installeurs de FISO & MISO Explorer sont publiés sur la page *Releases* du 
 
 Pour compiler soi-même le logiciel, voir [BUILDING.md](BUILDING.md).
 
-## Ce que fait la version 2.0.0
+## Ce que fait la version 2.0.1
 
 * Créer des images **FISO** (sans perte) ou **MISO** (MP3) depuis toutes les sources, et convertir une image FISO en image MISO.
 * Créer une image depuis un **CD audio** (mode sécurisé ou rapide, pointeurs C2, correction du décalage de lecture, détection des pré-gaps, audio caché avant la piste 1, ISRC, MCN, CD-Text), depuis des fichiers FLAC/WAV (ou MP3 pour une image MISO) ou depuis un fichier CUE. Les fichiers FLAC sont conservés tels quels, ou réencodés à la demande avec exactement les mêmes réglages pour toutes les pistes.
-* **Créer en lot** : ajouter des dossiers d'albums (à n'importe quelle profondeur) ; FISO & MISO Explorer crée une image FISO ou MISO par album à partir des tags et de la pochette des fichiers, complétés par MusicBrainz (artiste, album et nombre de pistes). Si la correspondance n'est pas certaine, l'image est créée à partir des tags et marquée « à vérifier ». 4 images au plus sont créées en même temps.
+* **Créer en lot** : ajouter des dossiers d'albums (à n'importe quelle profondeur) ; FISO & MISO Explorer crée une image FISO ou MISO par album (et convertit en MISO les images FISO trouvées dans ces dossiers) à partir des tags et de la pochette des fichiers, complétés par MusicBrainz (artiste, album et nombre de pistes). Si la correspondance n'est pas certaine, l'image est créée à partir des tags et marquée « à vérifier ». 4 images au plus sont créées en même temps.
 * Travailler avec des **onglets** : plusieurs créations et images côte à côte ; une création continue dans son onglet pendant qu'on travaille dans un autre.
 * Identifier le disque avec MusicBrainz (vignette de la pochette et nombre de pistes pour chaque édition) et récupérer les pochettes sur Cover Art Archive.
 * Vérifier l'extraction avec **AccurateRip** ; l'état « Rip vérifié » n'est enregistré que si toutes les pistes correspondent.
@@ -59,4 +59,4 @@ Fonctions par système : l'extraction de CD fonctionne sous macOS, Windows et Li
 
 ## État du projet
 
-La version 2.0.0 est la version actuelle : elle ajoute le format MISO (la 1.0.0 était la première version publique). Le format, la bibliothèque et l'application sont couverts par des tests automatiques sous macOS, Windows et Linux. L'extraction de CD et les icônes du Finder ont été testées avec un lecteur simulé et restent à confirmer sur du matériel réel : les retours sont les bienvenus dans la section *Issues* du dépôt.
+La version 2.0.1 est la version actuelle (la 2.0.0 a ajouté le format MISO, la 1.0.0 était la première version publique). Le format, la bibliothèque et l'application sont couverts par des tests automatiques sous macOS, Windows et Linux. L'extraction de CD et les icônes du Finder ont été testées avec un lecteur simulé et restent à confirmer sur du matériel réel : les retours sont les bienvenus dans la section *Issues* du dépôt.

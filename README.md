@@ -65,7 +65,7 @@ Coming from FISO Explorer 1.x? Install version 2.0: it keeps your settings, and 
 | Create FISO images from FLAC/WAV files or BIN/CUE (FLAC files are stored without re-encoding when possible, or re-encoded on request with the same settings for every track) | ✓ | ✓ | ✓ |
 | Create MISO images from MP3 files (stored without re-encoding), FLAC/WAV files or BIN/CUE; MP3 encoding at 320, 256 or 192 kbps CBR or V0 VBR | ✓ | ✓ | ✓ |
 | Convert a FISO image to a MISO image (titles, artwork, ISRC, indexes and disc identifiers carried over) | ✓ | ✓ | ✓ |
-| Batch creation: add folders of albums, FISO or MISO images are created automatically from the tags and artwork of the files, completed with MusicBrainz | ✓ | ✓ | ✓ |
+| Batch creation: add folders of albums, FISO or MISO images are created automatically from the tags and artwork of the files, completed with MusicBrainz; FISO images found in the folders are converted to MISO | ✓ | ✓ | ✓ |
 | Tabs: several creations and images side by side, up to 4 creations at the same time | ✓ | ✓ | ✓ |
 | Rip audio CDs to FISO or MISO: secure mode, C2 error pointers, read offset, pre-gaps, hidden track, ISRC, MCN, CD-Text | ✓ | ✓ | ✓ |
 | AccurateRip verification (FISO) | ✓ | ✓ | ✓ |
@@ -150,7 +150,7 @@ Installers: `./packaging/macos/build-mac.sh x64|arm64` (on a Mac), `packaging\wi
 
 ## Project status
 
-Version 2.0.0 is the current release; it adds the MISO format. The format, the library and the application are covered by automated tests on macOS, Windows and Linux. CD ripping and the Finder icons have been tested with a simulated drive and are awaiting confirmation on real hardware; please [open an issue](../../issues) if something does not work with your drive.
+Version 2.0.1 is the current release (2.0.0 added the MISO format). The format, the library and the application are covered by automated tests on macOS, Windows and Linux. CD ripping and the Finder icons have been tested with a simulated drive and are awaiting confirmation on real hardware; please [open an issue](../../issues) if something does not work with your drive.
 
 ## Contributing
 

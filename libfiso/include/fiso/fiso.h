@@ -34,7 +34,7 @@ extern "C" {
 #define FISO_FORMAT_VERSION_MINOR 0
 #define MISO_FORMAT_VERSION_MAJOR 1
 #define MISO_FORMAT_VERSION_MINOR 0
-#define FISO_LIB_VERSION "2.0.0"
+#define FISO_LIB_VERSION "2.0.1"
 
 /* Error / status codes. Also used as process exit codes by the `fiso` tool. */
 typedef enum fiso_status {

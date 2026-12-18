@@ -1138,12 +1138,21 @@ function registerIpc() {
     const coverDir = path.join(tmpRoot(), 'batch-covers');
     const albums = [];
     for (const f of library.findAlbumFolders(dirs)) {
-      albums.push(...library.describeFolder(f, coverDir));
+      if (f.image) {
+        const a = await describeFisoImage(f.image, coverDir);
+        if (a) albums.push(a);
+      } else albums.push(...library.describeFolder(f, coverDir));
       await new Promise((r) => setImmediate(r)); // keep the main process responsive on large libraries
     }
     return albums;
   });
   handle('batch:prepare', async (_e, album, outDir, options) => {
+    if (album.image) {
+      // conversion of an existing image: nothing to guess, nothing to look up
+      fs.mkdirSync(outDir, { recursive: true });
+      const plan = library.createPlan(album, outDir, options);
+      return { album, reasons: [], plan, exists: fs.existsSync(plan.output) };
+    }
     let reasons = [];
     if (!album.tagged) reasons.push('no_tags');
     if (album.mixed) reasons.push('mixed');
@@ -1207,6 +1216,25 @@ function registerIpc() {
   handle('menu:rebuild', () => buildMenu());
 }
 
+// Reads an existing FISO image for a batch: its report, and its front cover for the list.
+async function describeFisoImage(file, coverDir) {
+  let info;
+  try {
+    info = fisoResult(await runFiso(['info', file, '--json']));
+  } catch {
+    return null; // not a valid image: it is left out of the batch
+  }
+  if (info.format && info.format !== 'FISO') return null;
+  let front = null;
+  if (info.pictures?.length) {
+    const dir = path.join(coverDir, crypto.createHash('sha1').update(file).digest('hex'));
+    const r = await runFiso(['extract', file, '--format', 'cover', '--out', dir, '--json', '--overwrite']);
+    const files = parseOut(r)?.files || [];
+    front = files.find((f) => /front_cover/.test(f)) || files[0] || null;
+  }
+  return library.describeImage(file, info, front);
+}
+
 // ------------------------------------------------------------------ Finder icons (macOS)
 // The Quick Look extension inside the app draws the front cover as the icon of .fiso files.
 // macOS normally discovers it when the app is launched; for an app that is not notarized this
@@ -1227,6 +1255,13 @@ async function registerThumbnails(force) {
   if (!fs.existsSync(appex)) return { ok: false, error: 'extension missing' };
   await runTool(LSREGISTER, ['-f', bundle]); // register the app and its document type
   await runTool('/usr/bin/pluginkit', ['-a', appex]); // register the extension
+  // Another copy of the extension (FISO Explorer 1.x, an older download) shares its identifier
+  // and may be chosen instead; it does not know every image type, so it is unregistered.
+  const all = await runTool('/usr/bin/pluginkit', ['-m', '-A', '-D', '-v', '-i', THUMB_ID]);
+  for (const line of all.out.split('\n')) {
+    const other = line.match(/(\/.*?\.appex)\s*$/)?.[1];
+    if (other && path.resolve(other) !== path.resolve(appex)) await runTool('/usr/bin/pluginkit', ['-r', other]);
+  }
   await runTool('/usr/bin/pluginkit', ['-e', 'use', '-i', THUMB_ID]); // and enable it
   await runTool('/usr/bin/qlmanage', ['-r']); // restart Quick Look
   await runTool('/usr/bin/qlmanage', ['-r', 'cache']); // and drop cached thumbnails

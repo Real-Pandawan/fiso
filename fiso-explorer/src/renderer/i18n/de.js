@@ -19,7 +19,8 @@ window.I18N.de = {
     'Fügen Sie Albumordner hinzu: FISO & MISO Explorer findet jedes Album, liest Tags und Cover der Dateien, ergänzt sie mit MusicBrainz und erstellt die Abbilder, 4 gleichzeitig.',
   'ba.folders': 'Albumordner',
   'ba.add': 'Ordner hinzufügen…',
-  'ba.add.d': 'Wählen Sie einen oder mehrere Ordner; die enthaltenen Alben werden in jeder Tiefe automatisch gefunden.',
+  'ba.add.d':
+    'Wählen Sie einen oder mehrere Ordner; die darin enthaltenen Alben und FISO-Images werden in jeder Tiefe automatisch gefunden.',
   'ba.scanning': 'Alben werden gesucht…',
   'ba.found': '{n} Album/Alben in {f} Ordner(n) gefunden',
   'ba.clear': 'Liste leeren',
@@ -393,12 +394,14 @@ window.I18N.de = {
   'rep.mp3encoded': 'Kodiert mit {e}, {q}',
   'ba.as': '{f}-Images',
   'ba.fiso.d': 'Verlustfreie Images aus FLAC- oder WAV-Alben. MP3-Alben werden übersprungen.',
-  'ba.miso.d': 'MP3-Images aus MP3-, FLAC- oder WAV-Alben. MP3-Dateien bleiben unverändert.',
+  'ba.miso.d':
+    'MP3-Images aus MP3-, FLAC- oder WAV-Alben und aus vorhandenen FISO-Images. MP3-Dateien bleiben unverändert; FISO-Images behalten ihre Metadaten und Cover.',
   'ba.lossy': 'MP3-Album: Wählen Sie MISO-Images, um es einzuschließen.',
   'ba.s.skipped': 'Übersprungen',
   'ba.sum.skipped': '{n} übersprungen',
   'ar.miso': 'AccurateRip vergleicht das exakte Audio einer CD: Ein MISO-Image mit MP3-Audio kann es nicht prüfen.',
   'cv.miso': 'das MP3-Audio wird für die CD dekodiert: Die CD klingt wie das MISO-Image, nicht wie die Original-Disc.',
+  'ba.isfiso': 'FISO-Image: Wählen Sie MISO-Images, um es umzuwandeln.',
 };
 window.LIMITS.de = [
   'CD-Lesen (macOS, Windows, Linux): mit simulierten Laufwerken getestet, mit echten Laufwerken noch nicht geprüft.',

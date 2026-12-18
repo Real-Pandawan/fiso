@@ -7,6 +7,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 
 const AUDIO = /\.(flac|wav|mp3)$/i;
+const FISO_IMAGE = /\.fiso$/i;
 const IMAGE = /\.(jpe?g|png)$/i;
 const COVER_NAMES = ['cover', 'folder', 'front', 'albumart', 'album'];
 const MAX_DEPTH = 8;
@@ -252,8 +253,12 @@ function findAlbumFolders(roots) {
     } catch {
       return;
     }
-    const audio = entries.filter((e) => e.isFile() && AUDIO.test(e.name) && !e.name.startsWith('.'));
+    const visible = entries.filter((e) => e.isFile() && !e.name.startsWith('.'));
+    const audio = visible.filter((e) => AUDIO.test(e.name));
     if (audio.length) found.push({ dir, files: audio.map((e) => path.join(dir, e.name)).sort(natural) });
+    // existing FISO images are converted one by one (MISO batches)
+    for (const e of visible.filter((x) => FISO_IMAGE.test(x.name)).sort((a, b) => natural(a.name, b.name)))
+      found.push({ dir, image: path.join(dir, e.name) });
     for (const e of entries.filter((x) => x.isDirectory() && !x.name.startsWith('.')).sort((a, b) => natural(a.name, b.name)))
       walk(path.join(dir, e.name), depth + 1);
   };
@@ -362,6 +367,28 @@ function describeFolder(folder, coverDir) {
   });
 }
 
+// Describes an existing FISO image from its `fiso info` report. Its metadata and artwork are
+// carried over by the engine, so the description only serves the list and the output name.
+function describeImage(file, info, front) {
+  const m = info.meta || {};
+  const album = m.album || {};
+  const disc = m.disc || {};
+  return {
+    id: crypto.createHash('sha1').update(file).digest('hex').slice(0, 16),
+    dir: path.dirname(file),
+    image: file,
+    files: [],
+    tagged: true,
+    lossy: false,
+    taggedTitles: (m.tracks || []).map(() => true),
+    mixed: false,
+    album: { title: album.title || path.basename(file, path.extname(file)), artist: album.artist || '' },
+    disc: { number: disc.number || 1, total: disc.total || 1, subtitle: disc.subtitle || '' },
+    tracks: (m.tracks || []).map((tr, i) => ({ number: tr.number || i + 1, title: tr.title || '', artist: tr.artist || '' })),
+    front,
+  };
+}
+
 // ------------------------------------------------------------------ MusicBrainz
 const norm = (s) =>
   String(s || '')
@@ -456,6 +483,12 @@ function createPlan(a, outDir, options) {
   if (format === 'miso') plan.mp3 = options.mp3 || { mode: 'cbr', bitrate: 320 };
   else Object.assign(plan, { compression: options.compression ?? 8, flac_passthrough: !options.reencode });
   plan.source = { kind: 'files', files: a.files };
+  if (a.image) {
+    // a FISO image keeps its own metadata and artwork
+    delete plan.meta;
+    delete plan.pictures;
+    plan.source = { kind: 'fiso', path: a.image };
+  }
   return plan;
 }
 
@@ -465,6 +498,7 @@ module.exports = {
   readAudioTags,
   findAlbumFolders,
   describeFolder,
+  describeImage,
   completeWithMusicBrainz,
   createPlan,
   outputName,

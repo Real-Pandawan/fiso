@@ -1371,7 +1371,7 @@ function mp3Label(enc) {
 }
 function mp3Field(value, id = 'cr-mp3') {
   return `<div class="row" style="align-items:flex-end;gap:18px;flex-wrap:wrap">
-    <label class="field">${esc(t('mp3.quality'))}<select class="input" id="${id}" style="width:220px">${MP3_CHOICES.map((c) => `<option value="${c}" ${value === c ? 'selected' : ''}>${esc(mp3Label(mp3Settings(c)))}${c === '320' ? ' · ' + esc(t('mp3.default')) : ''}</option>`).join('')}</select></label>
+    <label class="field">${esc(t('mp3.quality'))}<select class="input" id="${id}" style="width:290px">${MP3_CHOICES.map((c) => `<option value="${c}" ${value === c ? 'selected' : ''}>${esc(mp3Label(mp3Settings(c)))}${c === '320' ? ' · ' + esc(t('mp3.default')) : ''}</option>`).join('')}</select></label>
     <span class="hint grow">${esc(t('mp3.quality.d'))}</span></div>`;
 }
 
@@ -2065,8 +2065,8 @@ async function runBatch(B) {
 
 async function runBatchItem(B, it, options, taken) {
   // MP3 files only go into a MISO image: a FISO image would claim a lossless copy
-  if (options.format === 'fiso' && it.album.lossy) {
-    Object.assign(it, { status: 'skipped', error: t('ba.lossy') });
+  if (options.format === 'fiso' && (it.album.lossy || it.album.image)) {
+    Object.assign(it, { status: 'skipped', error: t(it.album.image ? 'ba.isfiso' : 'ba.lossy') });
     drawBatch(B);
     return;
   }
@@ -2157,7 +2157,7 @@ function renderBatch(v) {
       const disc = a.disc.total > 1 ? ` · ${t('ex.disc', { n: a.disc.number, t: a.disc.total })}` : '';
       return `<tr class="ba-${it.status}">
         <td class="num hint">${i + 1}</td>
-        <td><b>${esc(name)}</b>${a.lossy ? ' <span class="fmt mp3">MP3</span>' : ''}<span class="hint">${esc(disc)} · ${esc(t('ba.tracks', { n: a.tracks.length }))}${a.front ? '' : ' · ' + esc(t('ba.nocover'))}</span>
+        <td><b>${esc(name)}</b>${a.lossy ? ' <span class="fmt mp3">MP3</span>' : ''}${a.image ? ' <span class="fmt fiso">FISO</span>' : ''}<span class="hint">${esc(disc)} · ${esc(t('ba.tracks', { n: a.tracks.length }))}${a.front ? '' : ' · ' + esc(t('ba.nocover'))}</span>
           ${it.reasons.length ? `<div class="ba-why">${it.reasons.map((r) => esc(t('ba.r.' + r))).join(' · ')}</div>` : ''}
           ${it.error ? `<div class="error-text">${esc(it.error)}</div>` : ''}
           <div class="path">${esc(it.output || a.dir)}</div></td>

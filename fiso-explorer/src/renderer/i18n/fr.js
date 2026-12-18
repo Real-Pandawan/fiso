@@ -19,7 +19,7 @@ window.I18N.fr = {
   'ba.folders': 'Dossiers d’albums',
   'ba.add': 'Ajouter des dossiers…',
   'ba.add.d':
-    'Choisissez un ou plusieurs dossiers ; les albums qu’ils contiennent, à n’importe quelle profondeur, sont trouvés automatiquement.',
+    'Choisissez un ou plusieurs dossiers ; les albums et les images FISO qu’ils contiennent, à n’importe quelle profondeur, sont trouvés automatiquement.',
   'ba.scanning': 'Recherche des albums…',
   'ba.found': '{n} album(s) trouvé(s) dans {f} dossier(s)',
   'ba.clear': 'Vider la liste',
@@ -390,12 +390,14 @@ window.I18N.fr = {
   'rep.mp3encoded': 'Encodé avec {e}, {q}',
   'ba.as': 'Images {f}',
   'ba.fiso.d': 'Images sans perte depuis des albums FLAC ou WAV. Les albums MP3 sont ignorés.',
-  'ba.miso.d': 'Images MP3 depuis des albums MP3, FLAC ou WAV. Les fichiers MP3 sont gardés tels quels.',
+  'ba.miso.d':
+    'Images MP3 depuis des albums MP3, FLAC ou WAV et depuis des images FISO existantes. Les fichiers MP3 sont gardés tels quels ; les images FISO conservent leurs métadonnées et pochettes.',
   'ba.lossy': 'Album MP3 : choisissez les images MISO pour l’inclure.',
   'ba.s.skipped': 'Ignoré',
   'ba.sum.skipped': '{n} ignoré(s)',
   'ar.miso': 'AccurateRip compare l’audio exact d’un CD : il ne peut pas vérifier une image MISO, dont l’audio est en MP3.',
   'cv.miso': 'l’audio MP3 est décodé pour le CD : le CD sonne comme l’image MISO, pas comme le disque d’origine.',
+  'ba.isfiso': 'Image FISO : choisissez les images MISO pour la convertir.',
 };
 window.LIMITS.fr = [
   'Lecture de CD (macOS, Windows, Linux) : testée avec des lecteurs simulés, pas encore validée avec de vrais lecteurs.',

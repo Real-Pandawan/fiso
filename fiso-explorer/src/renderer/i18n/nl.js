@@ -18,7 +18,7 @@ window.I18N.nl = {
     'Voeg albummappen toe: FISO & MISO Explorer vindt elk album, leest de tags en de hoes van de bestanden, vult ze aan met MusicBrainz en maakt de images aan, 4 tegelijk.',
   'ba.folders': 'Albummappen',
   'ba.add': 'Mappen toevoegen…',
-  'ba.add.d': 'Kies een of meer mappen; de albums erin worden op elke diepte automatisch gevonden.',
+  'ba.add.d': 'Kies een of meer mappen; de albums en FISO-images daarin worden op elke diepte automatisch gevonden.',
   'ba.scanning': 'Albums zoeken…',
   'ba.found': '{n} album(s) gevonden in {f} map(pen)',
   'ba.clear': 'Lijst wissen',
@@ -390,12 +390,14 @@ window.I18N.nl = {
   'rep.mp3encoded': 'Gecodeerd met {e}, {q}',
   'ba.as': '{f}-images',
   'ba.fiso.d': 'Verliesloze images van FLAC- of WAV-albums. MP3-albums worden overgeslagen.',
-  'ba.miso.d': 'MP3-images van MP3-, FLAC- of WAV-albums. MP3-bestanden blijven ongewijzigd.',
+  'ba.miso.d':
+    'MP3-images van MP3-, FLAC- of WAV-albums en van bestaande FISO-images. MP3-bestanden blijven ongewijzigd; FISO-images behouden hun metadata en hoezen.',
   'ba.lossy': 'MP3-album: kies MISO-images om het mee te nemen.',
   'ba.s.skipped': 'Overgeslagen',
   'ba.sum.skipped': '{n} overgeslagen',
   'ar.miso': 'AccurateRip vergelijkt de exacte audio van een cd: het kan een MISO-image met MP3-audio niet controleren.',
   'cv.miso': 'de MP3-audio wordt voor de cd gedecodeerd: de cd klinkt als de MISO-image, niet als de originele disc.',
+  'ba.isfiso': 'FISO-image: kies MISO-images om het om te zetten.',
 };
 window.LIMITS.nl = [
   "Cd's lezen (macOS, Windows, Linux): getest met gesimuleerde stations, nog niet gecontroleerd met echte stations.",
